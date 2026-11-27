@@ -12,6 +12,7 @@ import {
 import { buildOrderMessage } from '../src/services/whatsapp.service.js';
 import { normalizeProduct, getEventProductPrice } from '../src/services/products.service.js';
 import { getStoreOpenStatus } from '../src/utils/hours.js';
+import { groupStoreCategories, selectFeaturedOffers } from '../src/landing.js';
 
 function createMemoryStorage() {
   const data = new Map();
@@ -170,4 +171,44 @@ test('getStoreOpenStatus computes Argentina opening hours accurately', () => {
   const sunMorning = getStoreOpenStatus(new Date('2026-11-22T14:00:00Z'));
   assert.equal(sunMorning.isOpen, false);
   assert.match(sunMorning.label, /lunes/i);
+});
+
+test('groupStoreCategories summarizes live store categories with minPrice and sample items', () => {
+  const products = [
+    { id: '1', nombre: 'Heineken 1 L', categoria: 'Cervezas', precio: 5900, unidad: 'c/u', disponible: true, visible_tienda: true },
+    { id: '2', nombre: 'Brahma 473 ml', categoria: 'Cervezas', precio: 2300, unidad: 'c/u', disponible: true, visible_tienda: true },
+    { id: '3', nombre: 'Jamón Cocido', categoria: 'Fiambres', precio: 14500, unidad: 'kg', disponible: true, visible_tienda: true },
+    { id: '4', nombre: 'Agotado', categoria: 'Cervezas', precio: 1000, unidad: 'c/u', disponible: false, visible_tienda: true }
+  ];
+
+  const groups = groupStoreCategories(products);
+  assert.equal(groups.length, 2);
+
+  const cervezas = groups.find(g => g.category === 'Cervezas');
+  assert.ok(cervezas);
+  assert.equal(cervezas.totalCount, 3);
+  assert.equal(cervezas.availableCount, 2);
+  assert.equal(cervezas.minPrice, 2300);
+  assert.ok(cervezas.samples.includes('Heineken 1 L'));
+
+  const fiambres = groups.find(g => g.category === 'Fiambres');
+  assert.ok(fiambres);
+  assert.equal(fiambres.minPrice, 14500);
+  assert.equal(fiambres.hasKg, true);
+});
+
+test('selectFeaturedOffers filters active visible offers and caps to requested limit', () => {
+  const now = new Date('2026-11-27T12:00:00Z');
+  const offers = [
+    { id: 'a', titulo: 'Oferta 1', precio_oferta: 5000, activo: true, visibilidad: 'ambas' },
+    { id: 'b', titulo: 'Expirada', precio_oferta: 4000, activo: true, vigencia_hasta: '2026-11-20T00:00:00Z' },
+    { id: 'c', titulo: 'Inactiva', precio_oferta: 3000, activo: false },
+    { id: 'd', titulo: 'Oferta 2', precio_oferta: 8000, activo: true, visibilidad: 'ofertas' },
+    { id: 'e', titulo: 'Oferta 3', precio_oferta: 9000, activo: true, visibilidad: 'catalogo' },
+    { id: 'f', titulo: 'Oferta 4', precio_oferta: 10000, activo: true, visibilidad: 'ambas' }
+  ];
+
+  const featured = selectFeaturedOffers(offers, 3, now);
+  assert.equal(featured.length, 3);
+  assert.deepEqual(featured.map(o => o.id), ['a', 'd', 'e']);
 });

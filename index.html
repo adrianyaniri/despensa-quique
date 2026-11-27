@@ -6,106 +6,130 @@
   <title>Despensa Quique — Fiambres, Bebidas y Almacén</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Hanken+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/style.css">
   <link rel="icon" type="image/png" sizes="64x64" href="/logo/favicon-64.png">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#24201D">
+  <meta name="theme-color" content="#141210">
 </head>
-<body class="font-body text-ink min-h-screen antialiased flex flex-col justify-between bg-base selection:bg-espresso selection:text-white relative">
+<body class="font-body text-ink min-h-dvh antialiased bg-base selection:bg-espresso selection:text-white">
 
-  <!-- ================== LANDING MINIMALISTA CENTRADA EN LA MARCA ================== -->
-  <main class="max-w-md mx-auto px-6 py-10 sm:py-14 flex-1 flex flex-col items-center justify-center text-center space-y-7 w-full anim-hero">
+  <main class="min-h-dvh w-full flex flex-col lg:grid lg:grid-cols-[55%_45%]">
 
-    <!-- Emblema y Presencia de Marca Principal -->
-    <div class="space-y-4">
-      <div class="inline-block mx-auto">
-        <img src="/logo/logo-352.png" width="176" height="176" fetchpriority="high" decoding="async" alt="Despensa Quique"
-             class="w-36 h-36 sm:w-44 sm:h-44 mx-auto rounded-3xl object-cover bg-white border-2 border-line shadow-xl p-1.5 transition-transform hover:scale-102 duration-300" />
+    <!-- Mitad Izquierda: Santuario de Marca y Logo Protagónico -->
+    <section class="bg-[#141210] text-on-dark selection:bg-tan selection:text-curtain px-6 py-8 sm:py-10 lg:px-14 lg:py-12 flex flex-col justify-between items-center text-center relative">
+      <div class="hidden lg:block h-6" aria-hidden="true"></div>
+
+      <div class="my-auto flex flex-col items-center gap-4 lg:gap-5 anim-hero">
+        <div class="w-40 h-40 sm:w-48 sm:h-48 lg:w-60 lg:h-60 rounded-[28px] bg-[#F6F2EA] p-2.5 ring-1 ring-tan/35 shadow-[0_28px_64px_-20px_rgba(0,0,0,0.85)] flex items-center justify-center transition-transform duration-300 hover:scale-[1.02]">
+          <img src="/logo/logo-352.png" width="240" height="240" fetchpriority="high" decoding="async" alt="Despensa Quique"
+               class="w-full h-full object-contain rounded-[20px]" />
+        </div>
+
+        <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-[3.5rem] leading-[1.02] tracking-[-0.03em] text-on-dark">
+          Despensa Quique
+        </h1>
+
+        <p class="text-xs sm:text-sm font-semibold uppercase tracking-[0.11em] sm:tracking-[0.2em] text-tan">
+          Fiambres · Picadas · Bebidas · Desde 2012
+        </p>
       </div>
 
-      <div class="space-y-2">
-        <div id="landing-status-badge" class="inline-flex items-center gap-1.5 rounded-full bg-stone-200/70 border border-stone-300/70 px-3 py-1 text-[11px] font-bold text-stone-700">
+      <div class="mt-6 lg:mt-0 pt-4 border-t border-white/10 w-full max-w-sm flex items-center justify-center text-xs sm:text-sm text-tan-hover">
+        <a id="landing-maps-link" href="https://www.google.com/maps/search/?api=1&query=Gibraltar+1051%2C+Hurlingham%2C+Buenos+Aires" target="_blank" rel="noopener"
+           class="inline-flex items-center gap-2 min-h-11 px-2 text-tan-hover hover:text-on-dark focus-visible:outline-tan transition-colors">
+          <svg class="w-4 h-4 text-tan shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+            <circle cx="12" cy="10" r="2.25" />
+          </svg>
+          <span>Gibraltar 1051, Hurlingham</span>
+          <span class="text-tan font-semibold underline decoration-tan/50 underline-offset-4 inline-flex items-center gap-0.5">
+            Ver mapa
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M7 17 17 7M9 7h8v8" />
+            </svg>
+          </span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Mitad Derecha: Mostrador Digital Compacto -->
+    <section aria-label="Accesos principales" class="flex-1 bg-base text-ink px-6 py-7 sm:px-10 lg:px-14 lg:py-10 flex flex-col justify-between gap-8">
+
+      <!-- Barra Superior: Estado en Vivo + Acceso Login -->
+      <header class="flex items-center justify-between gap-3 w-full">
+        <div id="landing-status-badge" class="inline-flex items-center gap-1.5 rounded-full bg-stone-200/70 border border-stone-300/70 px-3 py-1 text-xs font-bold text-stone-700 tabular-nums">
           <span class="w-1.5 h-1.5 rounded-full bg-stone-500"></span>
           <span>Lun a Sáb · Hurlingham</span>
         </div>
 
-        <h1 class="font-black text-3xl sm:text-4xl text-espresso tracking-tight leading-tight">
-          Despensa Quique
-        </h1>
+        <a href="/admin"
+           class="inline-flex items-center gap-1.5 min-h-11 px-4 rounded-xl bg-white hover:bg-surface-warm active:scale-95 border border-line text-espresso text-xs font-bold shadow-2xs transition-all">
+          <svg class="w-4 h-4 text-tan-ink shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+            <path d="M10 17l5-5-5-5" />
+            <path d="M15 12H3" />
+          </svg>
+          <span>Ingresar</span>
+        </a>
+      </header>
 
-        <p class="text-xs uppercase font-extrabold tracking-[0.2em] text-tan-ink">
-          Fiambres • Picadas • Bebidas
+      <!-- Columna Compacta de Acciones -->
+      <nav aria-label="Accesos de la tienda" class="w-full max-w-[340px] mx-auto space-y-2.5 anim-delay-1">
+        <p class="text-[13px] text-muted leading-relaxed pb-1">
+          Precios actualizados del mostrador y pedido directo por WhatsApp.
         </p>
 
-        <p class="text-xs sm:text-sm text-muted max-w-xs mx-auto leading-relaxed pt-0.5">
-          Quesos seleccionados, fiambres de calidad y tus compras de todos los días.
-        </p>
-      </div>
-    </div>
-
-    <!-- Acciones Principales: Catálogo Completo + Ofertas del Día -->
-    <div class="w-full max-w-xs space-y-2.5 pt-1 anim-delay-1">
-      <a href="/catalogo"
-         class="group flex items-center justify-between w-full rounded-2xl bg-espresso hover:bg-stone-900 active:scale-98 text-white font-extrabold px-5 py-3.5 text-xs sm:text-sm shadow-md transition-all cursor-pointer border border-stone-800">
-        <span class="flex items-center gap-2.5">
-          <span aria-hidden="true">🏷️</span>
+        <a href="/catalogo"
+           class="group flex items-center justify-between w-full h-12 rounded-[14px] bg-curtain hover:bg-espresso active:scale-[0.98] text-white font-bold px-4.5 text-sm shadow-sm transition-all border border-stone-800">
           <span>Ver Catálogo Completo</span>
-        </span>
-        <span class="text-tan group-hover:translate-x-1 transition-transform">&rarr;</span>
-      </a>
-
-      <a href="/ofertas"
-         class="group flex items-center justify-between w-full rounded-2xl bg-amber-50 hover:bg-amber-100/80 active:scale-98 text-espresso font-extrabold px-5 py-3.5 text-xs sm:text-sm shadow-xs transition-all cursor-pointer border border-amber-300/80">
-        <span class="flex items-center gap-2.5">
-          <span aria-hidden="true">🔥</span>
-          <span>Ver Ofertas y Combos</span>
-        </span>
-        <span class="text-tan-ink group-hover:translate-x-1 transition-transform">&rarr;</span>
-      </a>
-
-      <!-- Botones Secundarios: WhatsApp e Instagram en Fila Compacta -->
-      <div class="grid grid-cols-2 gap-2.5 pt-1">
-        <a id="btn-wa-landing" href="#" target="_blank" rel="noopener"
-           class="flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-stone-50 active:scale-95 text-stone-800 border border-line min-h-11 py-2.5 text-xs font-bold shadow-2xs transition-all cursor-pointer">
-          <span class="text-wa text-sm leading-none" aria-hidden="true">✆</span>
-          <span>WhatsApp</span>
+          <svg class="w-4 h-4 text-tan group-hover:translate-x-0.5 transition-transform shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
         </a>
 
-        <a id="landing-ig-btn" href="/ig" target="_blank" rel="noopener"
-           class="flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-stone-50 active:scale-95 text-stone-800 border border-line min-h-11 py-2.5 text-xs font-bold shadow-2xs transition-all cursor-pointer">
-          <span class="text-sm leading-none" aria-hidden="true">📷</span>
-          <span>Instagram</span>
+        <a href="/ofertas"
+           class="group flex items-center justify-between w-full h-12 rounded-[14px] bg-white hover:bg-surface-warm active:scale-[0.98] text-espresso font-bold px-4.5 text-sm shadow-2xs transition-all border border-line">
+          <span>Ofertas y Combos</span>
+          <svg class="w-4 h-4 text-tan-ink group-hover:translate-x-0.5 transition-transform shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
         </a>
-      </div>
 
-      <!-- Ubicación y Horarios Reales -->
-      <div id="landing-location-card" class="pt-2">
-        <a id="landing-maps-link" href="https://www.google.com/maps/search/?api=1&query=Gibraltar+1051%2C+Hurlingham%2C+Buenos+Aires" target="_blank" rel="noopener"
-           class="block rounded-2xl bg-white/80 hover:bg-white border border-line px-4 py-3 text-left transition-colors shadow-2xs">
-          <p class="text-xs font-bold text-espresso flex items-center justify-between gap-2">
-            <span>📍 Gibraltar 1051, Hurlingham</span>
-            <span class="text-[11px] font-semibold text-tan-ink underline shrink-0">Ver mapa ↗</span>
-          </p>
-          <p id="landing-hours-text" class="text-[11px] text-muted mt-1">
-            Lun a Sáb · 9:00 a 14:00 y tarde según temporada
-          </p>
-        </a>
-      </div>
-    </div>
+        <div class="grid grid-cols-2 gap-2.5 pt-0.5">
+          <a id="btn-wa-landing" href="#" target="_blank" rel="noopener"
+             class="flex items-center justify-center gap-2 h-11 rounded-xl bg-wa hover:bg-wa-hover active:scale-95 text-white text-[13px] font-bold shadow-2xs transition-all">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.5-5.3A8.5 8.5 0 1 1 21 11.5Z" />
+            </svg>
+            <span>WhatsApp</span>
+          </a>
+
+          <a id="landing-ig-btn" href="/ig" target="_blank" rel="noopener"
+             class="flex items-center justify-center gap-2 h-11 rounded-xl bg-white hover:bg-surface-warm active:scale-95 text-espresso border border-line text-[13px] font-bold shadow-2xs transition-all">
+            <svg class="w-4 h-4 text-tan-ink shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="5" />
+              <circle cx="12" cy="12" r="4" />
+              <circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none" />
+            </svg>
+            <span>Instagram</span>
+          </a>
+        </div>
+
+        <p id="landing-hours-text" class="pt-2 text-xs text-muted tabular-nums leading-relaxed">
+          Lun a Sáb · 9:00 a 14:00 y tarde según temporada
+        </p>
+      </nav>
+
+      <!-- Pie Discreto -->
+      <footer class="text-xs text-muted flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-line/80">
+        <span>Retiro en local · Efectivo o Transferencia</span>
+        <span>Despensa Quique · Hurlingham</span>
+      </footer>
+
+    </section>
 
   </main>
-
-  <!-- Pie Discreto y Minimalista -->
-  <footer class="px-6 py-2.5 text-center text-xs text-muted border-t border-line/60 bg-base">
-    <div class="max-w-md mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-1">
-      <p>Despensa Quique • Almacén de Barrio desde 2012</p>
-      <a href="/admin"
-         class="inline-flex items-center min-h-11 px-2 text-muted hover:text-espresso font-semibold underline decoration-stone-300 hover:decoration-espresso underline-offset-4 transition-colors">
-        Acceso Admin
-      </a>
-    </div>
-  </footer>
 
   <script type="module" src="/src/landing.js"></script>
 </body>

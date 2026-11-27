@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-27T11:37:00-03:00",
+  "title": "Design System: Despensa Quique",
+  "extensions": {
+    "colorMeta": {
+      "espresso": {
+        "role": "primary",
+        "displayName": "Roasted Espresso",
+        "canonical": "#24201D",
+        "tonalRamp": ["#141210", "#24201D", "#3D3732", "#59504A", "#7A6F67", "#A3968D", "#CFC6BF", "#F0ECE9"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Deep Counter Ink",
+        "canonical": "#211E1B",
+        "tonalRamp": ["#12100E", "#211E1B", "#3A3530", "#575049", "#786F66", "#A1978E", "#CCC4BD", "#EFECE8"]
+      },
+      "curtain": {
+        "role": "neutral",
+        "displayName": "Dark Curtain Espresso",
+        "canonical": "#1A1715",
+        "tonalRamp": ["#0E0C0B", "#1A1715", "#332E2A", "#4F4742", "#70665F", "#998E86", "#C7BEB8", "#ECE8E6"]
+      },
+      "base": {
+        "role": "neutral",
+        "displayName": "Warm Butcher Paper",
+        "canonical": "#F8F5EE",
+        "tonalRamp": ["#2B261D", "#4A4233", "#6E624D", "#94856B", "#B8A98E", "#D6CBB4", "#EAE3D2", "#F8F5EE"]
+      },
+      "surface-warm": {
+        "role": "neutral",
+        "displayName": "Warm Parchment Surface",
+        "canonical": "#F4EFE6",
+        "tonalRamp": ["#29241B", "#473E30", "#6B5E49", "#918067", "#B5A48A", "#D3C5AF", "#E7DFD0", "#F4EFE6"]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Warm Sand Hairline",
+        "canonical": "#E8E1D5",
+        "tonalRamp": ["#26221B", "#453D31", "#665B4A", "#8A7C66", "#AE9F88", "#CCC0AC", "#E8E1D5", "#F5F1EB"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Seasoned Stone Muted",
+        "canonical": "#655E56",
+        "tonalRamp": ["#1C1A17", "#332F2B", "#4C4741", "#655E56", "#857C73", "#A89F96", "#CFC8C1", "#F0ECE8"]
+      },
+      "tan": {
+        "role": "primary",
+        "displayName": "Aged Kraft Tan",
+        "canonical": "#BFA588",
+        "tonalRamp": ["#2B2117", "#4A3928", "#6B523B", "#8F6E4F", "#AA896A", "#BFA588", "#DECBB6", "#F5EDE4"]
+      },
+      "tan-hover": {
+        "role": "primary",
+        "displayName": "Light Kraft Tan Hover",
+        "canonical": "#D4BCA2",
+        "tonalRamp": ["#2B2117", "#4A3928", "#6B523B", "#8F6E4F", "#B08F70", "#C4A688", "#D4BCA2", "#F4EAE0"]
+      },
+      "tan-muted": {
+        "role": "primary",
+        "displayName": "Muted Kraft Tan",
+        "canonical": "#A99278",
+        "tonalRamp": ["#261E16", "#423426", "#614C38", "#82664C", "#A99278", "#C2AE98", "#DCD0C1", "#F3EEE8"]
+      },
+      "tan-ink": {
+        "role": "primary",
+        "displayName": "Toasted Hazelnut Ink",
+        "canonical": "#785B3A",
+        "tonalRamp": ["#241A10", "#3D2D1C", "#5B442B", "#785B3A", "#99764F", "#BA9873", "#DAC2A7", "#F3E9DD"]
+      },
+      "tan-light": {
+        "role": "neutral",
+        "displayName": "Soft Kraft Wash",
+        "canonical": "#F0E9DF",
+        "tonalRamp": ["#29231B", "#473D30", "#695A47", "#8F7C63", "#B3A086", "#D1C1AB", "#E3D8C8", "#F0E9DF"]
+      },
+      "wa": {
+        "role": "secondary",
+        "displayName": "Direct WhatsApp Emerald",
+        "canonical": "#117A3E",
+        "tonalRamp": ["#062914", "#0A4523", "#0E6633", "#117A3E", "#219653", "#47B576", "#8AD6AA", "#E3F7EB"]
+      },
+      "wa-hover": {
+        "role": "secondary",
+        "displayName": "Deep WhatsApp Emerald",
+        "canonical": "#0E6633",
+        "tonalRamp": ["#052411", "#083D1E", "#0E6633", "#117A3E", "#1F9150", "#45B072", "#88D4A8", "#E1F6EA"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Storefront brand title on landing and featured offer prices on /ofertas."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section hero banners and sticky store header title."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Product names in catalog rows, offer titles, and modal headers."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Product descriptions, store schedules, address copy, and form helper text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Sticky category headers, status badges, discount pills, and form field labels."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-2xs",
+        "value": "0 1px 2px 0 rgba(0, 0, 0, 0.05)",
+        "purpose": "Default resting whisper shadow for bordered catalog cards, search inputs, and secondary buttons."
+      },
+      {
+        "name": "shadow-xs",
+        "value": "0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.08)",
+        "purpose": "Sticky store header, offer cards at rest, and hover state on catalog rows."
+      },
+      {
+        "name": "shadow-md",
+        "value": "0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1)",
+        "purpose": "Primary action buttons and elevated offer cards on hover."
+      },
+      {
+        "name": "shadow-2xl",
+        "value": "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+        "purpose": "Floating bottom cart bar (#cart-bar) and native <dialog> checkout/admin modals."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Primary spring-like deceleration for landing entrance (380ms), cart bar reveal (240ms), dialog open (220ms), and toast arrival (200ms)."
+      },
+      {
+        "name": "press-scale",
+        "value": "scale(0.95) / scale(0.98)",
+        "purpose": "Immediate tactile press feedback on buttons, steppers, and category pills (disabled under prefers-reduced-motion)."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Action Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Main storefront CTA and offer add-to-order button in Roasted Espresso with Aged Kraft Tan accent.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\"><span>+</span><span>Agregar al pedido</span><span class=\"ds-btn-arrow\">&rarr;</span></button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 12px 20px; border-radius: 16px; background: var(--color-espresso, #24201D); color: #FFFFFF; border: 1px solid #292524; font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif); font-size: 0.875rem; font-weight: 800; cursor: pointer; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); transition: background-color 180ms ease, transform 150ms ease; } .ds-btn-primary span:first-child, .ds-btn-arrow { color: var(--color-tan, #BFA588); font-weight: 800; transition: transform 180ms ease; } .ds-btn-primary:hover { background: var(--color-curtain, #1A1715); } .ds-btn-primary:hover .ds-btn-arrow { transform: translateX(3px); } .ds-btn-primary:active { transform: scale(0.98); } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-tan-ink, #785B3A); outline-offset: 2px; }"
+    },
+    {
+      "name": "WhatsApp Direct CTA Button",
+      "kind": "button",
+      "refersTo": "button-whatsapp",
+      "description": "Dedicated emerald green action button reserved strictly for opening or submitting a WhatsApp order/inquiry.",
+      "html": "<button type=\"button\" class=\"ds-btn-wa\"><span aria-hidden=\"true\">&#9990;</span><span>Enviar pedido por WhatsApp</span></button>",
+      "css": ".ds-btn-wa { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 12px 20px; border-radius: 16px; background: var(--color-wa, #117A3E); color: #FFFFFF; border: none; font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif); font-size: 0.8125rem; font-weight: 900; cursor: pointer; box-shadow: 0 4px 6px -1px rgba(17,122,62,0.22); transition: background-color 180ms ease, transform 150ms ease; } .ds-btn-wa:hover { background: var(--color-wa-hover, #0E6633); } .ds-btn-wa:active { transform: scale(0.95); } .ds-btn-wa:focus-visible { outline: 2px solid var(--color-tan-ink, #785B3A); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Counter Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Bordered white or warm-stone button for secondary actions like map links, sharing, or weight selection.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\"><span>&#9878;</span><span>Elegir peso</span></button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 10px 16px; border-radius: 12px; background: #FFFBEB; color: #451A03; border: 1px solid #FCD34D; font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif); font-size: 0.75rem; font-weight: 800; cursor: pointer; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); transition: background-color 160ms ease, transform 150ms ease; } .ds-btn-secondary:hover { background: #FEF3C7; } .ds-btn-secondary:active { transform: scale(0.95); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--color-tan-ink, #785B3A); outline-offset: 2px; }"
+    },
+    {
+      "name": "Category Filter Pill",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "44px touch-ready horizontal scrolling filter pills with active Roasted Espresso state and warm amber promo state.",
+      "html": "<div class=\"ds-chip-row\"><button type=\"button\" class=\"ds-chip ds-chip-active\" aria-pressed=\"true\">Todas</button><button type=\"button\" class=\"ds-chip ds-chip-promo\" aria-pressed=\"false\">&#128293; Ofertas</button><button type=\"button\" class=\"ds-chip\" aria-pressed=\"false\">Fiambres y Quesos</button></div>",
+      "css": ".ds-chip-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .ds-chip { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 9999px; background: #F5F5F4; color: #44403C; border: 1px solid transparent; font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif); font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: all 160ms ease; } .ds-chip:hover { background: #E7E5E4; } .ds-chip-active, .ds-chip-active:hover { background: var(--color-espresso, #24201D); color: #FFFFFF; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.08); } .ds-chip-promo { background: #FFFBEB; color: #451A03; border-color: #FDE68A; } .ds-chip-promo:hover { background: #FEF3C7; } .ds-chip:focus-visible { outline: 2px solid var(--color-tan-ink, #785B3A); outline-offset: 2px; }"
+    },
+    {
+      "name": "Catalog Search Input",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Mobile-safe search field (16px on mobile to prevent iOS zoom) with warm sand border and espresso caret.",
+      "html": "<div class=\"ds-search-wrap\"><svg class=\"ds-search-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><path stroke-linecap=\"round\" d=\"M20 20l-3.5-3.5\"/></svg><input type=\"search\" class=\"ds-input-search\" placeholder=\"Buscar fiambres, quesos, bebidas, combos...\" /></div>",
+      "css": ".ds-search-wrap { position: relative; width: 100%; max-width: 420px; } .ds-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--color-muted, #655E56); pointer-events: none; } .ds-input-search { width: 100%; min-height: 44px; padding: 10px 16px 10px 36px; border-radius: 12px; background: #FFFFFF; color: var(--color-ink, #211E1B); border: 1px solid var(--color-line, #E8E1D5); font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif); font-size: 0.875rem; caret-color: var(--color-espresso, #24201D); box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); transition: border-color 160ms ease, box-shadow 160ms ease; } .ds-input-search::placeholder { color: var(--color-muted, #655E56); } .ds-input-search:focus { outline: none; border-color: #A8A29E; box-shadow: 0 0 0 3px rgba(33,30,27,0.08); } .ds-input-search:focus-visible { outline: 2px solid var(--color-tan-ink, #785B3A); outline-offset: 2px; }"
+    },
+    {
+      "name": "Catalog Product Row with Delicatessen Stepper",
+      "kind": "card",
+      "refersTo": "card-catalog",
+      "description": "Compact single-column product card showing tabular price per kilo, live emerald item subtotal, and 44px gram stepper.",
+      "html": "<div class=\"ds-catalog-card\"><div class=\"ds-catalog-info\"><div class=\"ds-catalog-title\">Jamón Cocido Natural</div><p class=\"ds-catalog-desc\">Feteado en el momento a elección</p><div class=\"ds-catalog-price-row\"><span class=\"ds-catalog-price\">$14.000 <small>/kg</small></span><span class=\"ds-catalog-subtotal\">&middot; $3.500</span></div></div><div class=\"ds-stepper\"><button type=\"button\" class=\"ds-step-btn\" aria-label=\"Quitar 100 g\">&minus;</button><span class=\"ds-step-qty\">250 g</span><button type=\"button\" class=\"ds-step-btn\" aria-label=\"Agregar 100 g\">+</button></div></div>",
+      "css": ".ds-catalog-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid var(--color-line, #E8E1D5); box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif); transition: box-shadow 160ms ease; } .ds-catalog-card:hover { box-shadow: 0 1px 3px 0 rgba(0,0,0,0.08); } .ds-catalog-info { min-width: 0; flex: 1; } .ds-catalog-title { font-size: 0.875rem; font-weight: 700; color: var(--color-ink, #211E1B); line-height: 1.35; } .ds-catalog-desc { font-size: 0.75rem; color: var(--color-muted, #655E56); margin: 2px 0 0; } .ds-catalog-price-row { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; font-variant-numeric: tabular-nums; } .ds-catalog-price { font-size: 0.875rem; font-weight: 900; color: var(--color-ink, #211E1B); } .ds-catalog-price small { font-size: 0.75rem; font-weight: 600; color: var(--color-muted, #655E56); } .ds-catalog-subtotal { font-size: 0.75rem; font-weight: 700; color: #047857; } .ds-stepper { display: inline-flex; align-items: center; gap: 8px; padding: 4px; border-radius: 12px; background: #F5F5F4; border: 1px solid #E7E5E4; } .ds-step-btn { width: 44px; height: 44px; border-radius: 8px; background: #FFFFFF; color: #44403C; border: none; font-size: 1rem; font-weight: 700; cursor: pointer; box-shadow: 0 1px 2px 0 rgba(0,0,0,0.05); transition: transform 120ms ease; } .ds-step-btn:active { transform: scale(0.9); } .ds-step-btn:focus-visible { outline: 2px solid var(--color-tan-ink, #785B3A); outline-offset: 2px; } .ds-step-qty { min-width: 42px; text-align: center; font-size: 0.8125rem; font-weight: 800; color: var(--color-ink, #211E1B); font-variant-numeric: tabular-nums; }"
+    },
+    {
+      "name": "Sticky Store Header & Dual Nav",
+      "kind": "nav",
+      "refersTo": "button-primary",
+      "description": "Frosted warm-cream sticky header with live open status badge, WhatsApp quick action, and Catálogo / Ofertas switcher.",
+      "html": "<div class=\"ds-header\"><div class=\"ds-header-top\"><div class=\"ds-header-brand\"><div class=\"ds-logo-badge\">DQ</div><div><div class=\"ds-title-row\"><span class=\"ds-store-name\">Despensa Quique</span><span class=\"ds-status-open\"><span class=\"ds-dot\"></span>Abierto ahora</span></div><p class=\"ds-store-sub\">Fiambres &bull; Bebidas &bull; Almac&eacute;n</p></div></div><button type=\"button\" class=\"ds-wa-pill\">&#9990; WhatsApp</button></div><nav class=\"ds-nav-tabs\" aria-label=\"Secciones\"><a href=\"#catalogo\" class=\"ds-tab ds-tab-active\">&#127991;&#65039; Cat&aacute;logo</a><a href=\"#ofertas\" class=\"ds-tab ds-tab-ofertas\">&#128293; Ofertas y Combos</a></nav></div>",
+      "css": ".ds-header { background: rgba(248, 245, 238, 0.95); backdrop-filter: blur(12px); border: 1px solid var(--color-line, #E8E1D5); border-radius: 16px; padding: 12px 16px; font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif); } .ds-header-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 10px; } .ds-header-brand { display: flex; align-items: center; gap: 12px; min-width: 0; } .ds-logo-badge { width: 48px; height: 48px; border-radius: 16px; background: var(--color-espresso, #24201D); color: var(--color-tan, #BFA588); border: 1px solid var(--color-line, #E8E1D5); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.875rem; flex-shrink: 0; } .ds-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; } .ds-store-name { font-size: 1.125rem; font-weight: 900; color: var(--color-espresso, #24201D); letter-spacing: -0.02em; } .ds-status-open { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 9999px; background: #ECFDF5; color: #065F46; border: 1px solid #A7F3D0; font-size: 0.6875rem; font-weight: 800; } .ds-dot { width: 6px; height: 6px; border-radius: 9999px; background: #059669; } .ds-store-sub { font-size: 0.75rem; color: var(--color-muted, #655E56); margin: 2px 0 0; font-weight: 500; } .ds-wa-pill { min-height: 44px; padding: 0 14px; border-radius: 16px; background: var(--color-wa, #117A3E); color: #FFFFFF; border: none; font-size: 0.75rem; font-weight: 900; cursor: pointer; } .ds-nav-tabs { display: flex; gap: 8px; } .ds-tab { flex: 1; min-height: 40px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 0.75rem; font-weight: 800; text-decoration: none; transition: all 150ms ease; } .ds-tab-active { background: var(--color-espresso, #24201D); color: #FFFFFF; } .ds-tab-ofertas { background: #FFFBEB; color: #451A03; border: 1px solid #FDE68A; }"
+    },
+    {
+      "name": "Floating Bottom Order Bar",
+      "kind": "custom",
+      "refersTo": "card-feature",
+      "description": "High-elevation floating bottom bar summarizing cart count and tabular emerald total with one-tap WhatsApp review trigger.",
+      "html": "<div class=\"ds-cart-bar\"><div class=\"ds-cart-left\"><span class=\"ds-cart-icon\" aria-hidden=\"true\">&#128722;</span><div><div class=\"ds-cart-count\">3 productos</div><div class=\"ds-cart-total\">$12.400</div></div></div><button type=\"button\" class=\"ds-cart-cta\">Revisar pedido &rarr;</button></div>",
+      "css": ".ds-cart-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 16px; background: #1C1917; color: #FFFFFF; border: 1px solid #292524; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); font-family: var(--font-body, 'Hanken Grotesk', system-ui, sans-serif); } .ds-cart-left { display: flex; align-items: center; gap: 10px; } .ds-cart-icon { width: 36px; height: 36px; border-radius: 12px; background: rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; font-size: 1rem; } .ds-cart-count { font-size: 0.75rem; font-weight: 700; line-height: 1.2; } .ds-cart-total { font-size: 0.875rem; font-weight: 900; color: #34D399; font-variant-numeric: tabular-nums; } .ds-cart-cta { min-height: 44px; padding: 0 16px; border-radius: 12px; background: var(--color-wa, #117A3E); color: #FFFFFF; border: none; font-size: 0.75rem; font-weight: 900; cursor: pointer; transition: background-color 150ms ease, transform 120ms ease; } .ds-cart-cta:hover { background: var(--color-wa-hover, #0E6633); } .ds-cart-cta:active { transform: scale(0.95); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Neighborhood Counter",
+    "overview": "Despensa Quique translates the warmth, honesty, and familiarity of an Argentine neighborhood fiambrería, quesería, and almacén (operating since 2012 in Hurlingham) into a fast, mobile-first digital storefront. The interface pairs warm butcher-paper cream canvases and roasted espresso anchors with crisp price legibility, live opening-hours transparency, and zero-friction ordering straight to WhatsApp.\n\nDensity is calibrated for mobile shopping on the go: scannable single-column product rows, generous 44px+ thumb targets for weight presets (100 g to 1 kg) and quantity steppers, and persistent bottom order summaries that never obscure browsing. The aesthetic explicitly rejects bloated delivery-app tropes: no fake urgency countdowns, no cold corporate-supermarket sterile blues, no intrusive popups, and no heavy decorative photography that slows down mobile connections.",
+    "keyCharacteristics": [
+      "Butcher-Paper & Espresso Contrast: Warm cream background canvas paired with high-contrast white cards, warm sand borders, and deep roasted espresso headers and primary actions.",
+      "Thumb-Ready Delicatessen Controls: Minimum 44px touch targets across category pills, inline gram-weight selectors (100 g, 200 g, 250 g, 500 g, 1 kg), and + / − quantity steppers.",
+      "Tabular Price Honesty: Consistent tabular-nums alignment on every unit price, per-kilo rate, combo discount badge, and live order subtotal so numbers never jitter during interaction.",
+      "Direct WhatsApp Channel Discipline: Dedicated emerald green (wa) reserved strictly for WhatsApp inquiry and checkout actions, never diluted on generic UI chrome.",
+      "Lightweight Mobile Resilience: CSS content-visibility: auto on catalog rows, zero decorative image bloat, and complete prefers-reduced-motion parity."
+    ],
+    "rules": [
+      {
+        "name": "The WhatsApp Green Reservation Rule",
+        "body": "{colors.wa} is reserved exclusively for actions that open or submit a WhatsApp conversation. Never use WhatsApp green for generic \"Add to cart\" buttons; adding items to the order uses Roasted Espresso ({colors.espresso}) or neutral stone controls.",
+        "section": "colors"
+      },
+      {
+        "name": "The Accessible Tan Text Rule",
+        "body": "Never use raw {colors.tan} for body or label text on light cream ({colors.base}) or white backgrounds. Always switch to {colors.tan-ink} on light surfaces, reserving {colors.tan} for dark {colors.espresso} backgrounds.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Price Invariant",
+        "body": "Every price, discount percentage, gram weight (100 g, 250 g), stock counter, and subtotal must apply tabular-nums (font-variant-numeric: tabular-nums) so digits align vertically and never shift layout width when quantities increment.",
+        "section": "typography"
+      },
+      {
+        "name": "The Mobile Input Zoom Guard",
+        "body": "Search and form inputs on mobile use text-base sm:text-sm (16px on viewports under 640px, 14px on larger screens) so iOS Safari never triggers an unwanted viewport zoom on focus.",
+        "section": "typography"
+      },
+      {
+        "name": "The Border-Before-Shadow Rule",
+        "body": "Never rely on drop shadow alone to separate a light card from the {colors.base} canvas. Every white card, input, and secondary button must carry an explicit 1px border ({colors.line}, or amber-300/80 on featured offer rows).",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep {colors.base} (#F8F5EE) as the primary page background across all public and admin views to preserve the warm neighborhood counter identity.",
+      "Do enforce min-h-11 / size-11 (44px minimum) on all interactive buttons, category pills, weight presets, and quantity steppers.",
+      "Do apply tabular-nums to all prices, discounts, weights, and subtotals.",
+      "Do use {colors.tan-ink} (#785B3A) for tan text, links, and focus outlines on cream or white backgrounds to guarantee WCAG AA contrast (≥4.5:1).",
+      "Do preserve pb-36 bottom padding on scrollable store pages so the floating #cart-bar never overlaps the final product card or footer actions.",
+      "Do maintain prefers-reduced-motion: reduce support for all entrance animations, dialog transitions, and loading indicators."
+    ],
+    "donts": [
+      "Don't use {colors.wa} (#117A3E) on non-WhatsApp buttons; adding items to the order or navigating between pages must use {colors.espresso}, amber promo tints, or neutral stone.",
+      "Don't use raw {colors.tan} (#BFA588) as text on white or {colors.base} backgrounds (fails WCAG contrast); reserve it for dark {colors.espresso} surfaces.",
+      "Don't disable pinch-to-zoom (user-scalable=no or maximum-scale=1) on any page, or set mobile form input text below 16px (text-base).",
+      "Don't add unrequested product photos to catalog rows or fabricate reviews, countdown timers, or delivery promises; .catalog-card rows are intentionally text-and-price focused for instant mobile scanning."
+    ]
+  }
+}

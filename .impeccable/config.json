@@ -1,0 +1,36 @@
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "ig/index.html"
+        ],
+        "createdAt": "2026-11-26T14:21:54.029Z",
+        "reason": "Agent: #F8F5EE matches incumbent brand canvas --color-base in src/style.css"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-26T20:13:01.353Z",
+        "reason": "Agent: #F8F5EE matches incumbent brand canvas --color-base in src/style.css"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-11-26T20:19:11.437Z",
+        "reason": "Agent: Tailwind v4 utility classes (h1 text-4xl/text-5xl, h2 text-2xl/text-3xl vs 16px body) only compile at build time; live rendered detect passed with 0 flat-type-hierarchy findings"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "files": [
+    "index.html",
+    "catalogo/index.html",
+    "ofertas/index.html",
+    "eventos/index.html",
+    "admin/index.html"
+  ],
+  "exclude": [
+    "dist/**"
+  ],
+  "insertBefore": "</body>",
+  "commentSyntax": "html",
+  "cspChecked": true
+}
