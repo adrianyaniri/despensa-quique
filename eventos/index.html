@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Salones y Eventos — Despensa Quique</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="icon" type="image/png" sizes="64x64" href="/logo/favicon-64.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#24201D">
+</head>
+<body class="font-body text-ink min-h-screen antialiased flex flex-col bg-base selection:bg-espresso selection:text-white">
+
+  <header id="site-header"></header>
+
+  <main class="max-w-xl mx-auto px-4 pt-5 pb-36 flex-1 w-full space-y-4">
+    <div class="p-5 sm:p-6 rounded-3xl bg-espresso text-white shadow-lg border border-stone-800 space-y-1.5">
+      <div class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-bold text-tan">
+        <span aria-hidden="true">🎉</span>
+        <span>Portal exclusivo para salones</span>
+      </div>
+      <h1 class="text-xl sm:text-2xl font-black tracking-tight leading-tight text-white">
+        Lista para Eventos a Consignación
+      </h1>
+      <p class="text-xs sm:text-sm text-stone-300 font-normal leading-relaxed">
+        Seleccioná los productos habilitados para tu evento y enviá el pedido estimado por WhatsApp para coordinar entrega y devolución.
+      </p>
+    </div>
+
+    <section class="space-y-3">
+      <div class="relative">
+        <label for="eventos-search" class="sr-only">Buscar productos habilitados para eventos</label>
+        <input id="eventos-search" type="search" maxlength="100" placeholder="Buscar bebidas, cervezas, vinos..." autocomplete="off"
+          class="w-full rounded-xl bg-white pl-9 pr-4 min-h-11 py-2.5 text-base sm:text-sm outline-none placeholder:text-muted focus:ring-2 focus:ring-ink/10 transition-all border border-line shadow-2xs focus:border-stone-400" />
+        <span aria-hidden="true" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-xs select-none">🔍</span>
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto no-scrollbar py-0.5 -mx-0.5 px-0.5" id="eventos-filters"></div>
+    </section>
+
+    <div id="eventos-lista" class="space-y-6"></div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script type="module" src="/src/eventos.js"></script>
+</body>
+</html>

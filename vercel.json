@@ -1,8 +1,13 @@
 {
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/precios", "destination": "/catalogo", "permanent": true },
+    { "source": "/precios/", "destination": "/catalogo", "permanent": true }
+  ],
   "rewrites": [
-    { "source": "/precios", "destination": "/precios/index.html" },
+    { "source": "/catalogo", "destination": "/catalogo/index.html" },
     { "source": "/ofertas", "destination": "/ofertas/index.html" },
+    { "source": "/eventos", "destination": "/eventos/index.html" },
     { "source": "/admin", "destination": "/admin/index.html" },
     { "source": "/ig", "destination": "/ig/index.html" }
   ]
