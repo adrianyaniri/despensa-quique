@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Admin — Almacén Quique</title>
+  <title>Admin — Despensa Quique</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/style.css">
-  <link rel="icon" type="image/png" href="/logo/logo.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/logo/favicon-64.png">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#24201D">
 </head>
-<body class="font-body text-ink min-h-screen antialiased flex flex-col bg-[#F8F6F0]">
+<body class="font-body text-ink min-h-screen antialiased flex flex-col bg-base">
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed top-4 right-4 left-4 sm:left-auto sm:max-w-xs z-50 transform -translate-y-12 opacity-0 pointer-events-none transition-all duration-300 bg-ink text-white px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2">
@@ -24,7 +25,7 @@
     <div class="w-full max-w-sm bg-white rounded-3xl border border-line p-6 sm:p-7 shadow-xl">
       <div class="text-center mb-6">
         <a href="/" class="inline-block transition-transform hover:scale-105 active:scale-95" title="Volver a la portada">
-          <img src="/logo/logo.png" alt="Despensa Quique" class="w-20 h-20 rounded-3xl mx-auto border border-line shadow-xs object-cover bg-white" />
+          <img src="/logo/logo-352.png" width="80" height="80" decoding="async" alt="Despensa Quique" class="w-20 h-20 rounded-3xl mx-auto border border-line shadow-xs object-cover bg-white" />
           <h1 id="auth-title" class="text-2xl font-black text-espresso mt-3 tracking-tight">Despensa Quique</h1>
         </a>
         <p id="auth-subtitle" class="text-xs text-muted mt-0.5 font-medium">Panel de Administración — Iniciar Sesión</p>
@@ -33,14 +34,14 @@
       <!-- Formulario de Inicio de Sesión Normal -->
       <form id="login-form" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Correo electrónico</label>
-          <input id="login-email" type="email" required placeholder="admin@almacen.com" autocomplete="email"
+          <label for="login-email" class="block text-xs font-semibold text-stone-700 mb-1">Correo electrónico</label>
+          <input id="login-email" type="email" required placeholder="admin@despensaquique.com" autocomplete="email"
             class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-ink/10 focus:border-stone-400 transition-all" />
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-semibold text-stone-700">Contraseña</label>
+            <label for="login-password" class="block text-xs font-semibold text-stone-700">Contraseña</label>
             <button type="button" id="btn-show-forgot" class="text-[11px] text-stone-500 hover:text-ink underline cursor-pointer">
               ¿Olvidaste tu contraseña?
             </button>
@@ -64,8 +65,8 @@
         </p>
 
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Correo electrónico</label>
-          <input id="forgot-email" type="email" required placeholder="admin@almacen.com"
+          <label for="forgot-email" class="block text-xs font-semibold text-stone-700 mb-1">Correo electrónico</label>
+          <input id="forgot-email" type="email" required placeholder="admin@despensaquique.com"
             class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-ink/10 focus:border-stone-400 transition-all" />
         </div>
 
@@ -85,7 +86,7 @@
 
       <div class="mt-5 pt-4 border-t border-line text-center">
         <a href="/" class="text-xs text-muted hover:text-ink font-medium transition-colors">
-          &larr; Volver al catálogo público
+          &larr; Volver a la portada
         </a>
       </div>
     </div>
@@ -98,7 +99,7 @@
       <div class="max-w-4xl mx-auto px-4 py-2.5 sm:py-3 flex items-center justify-between gap-3">
         <!-- Identidad de Marca: Vinculada a la portada -->
         <a href="/" class="flex items-center gap-2.5 min-w-0 transition-opacity hover:opacity-85" title="Ir a la portada de inicio">
-          <img src="/logo/logo.png" alt="Despensa Quique" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-line object-cover shrink-0 bg-white shadow-2xs" />
+          <img src="/logo/logo-128.png" width="40" height="40" decoding="async" alt="Despensa Quique" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-line object-cover shrink-0 bg-white shadow-2xs" />
           <div class="min-w-0 flex items-center gap-2">
             <h1 class="font-black text-sm sm:text-base leading-tight truncate text-espresso tracking-tight">Despensa Quique</h1>
             <span class="rounded-full bg-stone-200/60 text-stone-700 px-2 py-0.5 text-[10px] font-bold border border-stone-300/60 shrink-0">Panel</span>
@@ -138,10 +139,15 @@
                   <span class="text-sm">🔥</span>
                   <span>Ver Ofertas Públicas</span>
                 </a>
-                <a href="/precios" target="_blank"
+                <a href="/catalogo" target="_blank"
                   class="w-full text-left px-3.5 py-2 hover:bg-stone-50 flex items-center gap-2.5 font-medium text-stone-700 transition-colors">
                   <span class="text-sm">🏷️</span>
-                  <span>Catálogo de Precios (VIP)</span>
+                  <span>Ver Catálogo Público</span>
+                </a>
+                <a href="/eventos" target="_blank"
+                  class="w-full text-left px-3.5 py-2 hover:bg-tan-light flex items-center gap-2.5 font-medium text-espresso transition-colors">
+                  <span class="text-sm">🎉</span>
+                  <span>Portal Salones (/eventos)</span>
                 </a>
                 <button id="btn-settings" type="button"
                   class="w-full text-left px-3.5 py-2 hover:bg-stone-50 flex items-center gap-2.5 font-medium text-stone-700 cursor-pointer transition-colors">
@@ -193,22 +199,32 @@
       <!-- Barra de Pestañas de Navegación -->
       <nav class="flex border-b border-line gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
         <button type="button" id="tab-btn-products"
-          class="tab-nav-btn px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-ink text-ink flex items-center gap-1.5 cursor-pointer transition-all">
+          class="tab-nav-btn shrink-0 px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-ink text-ink flex items-center gap-1.5 cursor-pointer transition-all">
           <span>📦 Productos</span>
           <span id="tab-badge-products" class="rounded-full bg-stone-100 text-stone-700 px-2 py-0.5 text-[10px] font-semibold">0</span>
         </button>
-        <button type="button" id="tab-btn-categories"
-          class="tab-nav-btn px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-ink flex items-center gap-1.5 cursor-pointer transition-all">
-          <span>🏷️ Categorías</span>
-          <span id="tab-badge-categories" class="rounded-full bg-stone-100 text-stone-700 px-2 py-0.5 text-[10px] font-semibold">0</span>
+        <button type="button" id="tab-btn-orders"
+          class="tab-nav-btn shrink-0 px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-ink flex items-center gap-1.5 cursor-pointer transition-all">
+          <span>🧾 Pedidos</span>
+          <span id="tab-badge-orders" class="rounded-full bg-stone-100 text-stone-700 px-2 py-0.5 text-[10px] font-semibold">0</span>
+        </button>
+        <button type="button" id="tab-btn-consignments"
+          class="tab-nav-btn shrink-0 px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-ink flex items-center gap-1.5 cursor-pointer transition-all">
+          <span>🎉 Consignaciones</span>
+          <span id="tab-badge-consignments" class="rounded-full bg-tan-light text-espresso px-2 py-0.5 text-[10px] font-semibold">0</span>
         </button>
         <button type="button" id="tab-btn-ofertas"
-          class="tab-nav-btn px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-ink flex items-center gap-1.5 cursor-pointer transition-all">
+          class="tab-nav-btn shrink-0 px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-ink flex items-center gap-1.5 cursor-pointer transition-all">
           <span>🔥 Ofertas y Combos</span>
           <span id="tab-badge-ofertas" class="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-semibold">0</span>
         </button>
+        <button type="button" id="tab-btn-categories"
+          class="tab-nav-btn shrink-0 px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-ink flex items-center gap-1.5 cursor-pointer transition-all">
+          <span>🏷️ Categorías</span>
+          <span id="tab-badge-categories" class="rounded-full bg-stone-100 text-stone-700 px-2 py-0.5 text-[10px] font-semibold">0</span>
+        </button>
         <button type="button" id="tab-btn-posters"
-          class="tab-nav-btn px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-ink flex items-center gap-1.5 cursor-pointer transition-all">
+          class="tab-nav-btn shrink-0 px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-ink flex items-center gap-1.5 cursor-pointer transition-all">
           <span>🖨️ Cartelería y QR</span>
         </button>
       </nav>
@@ -220,7 +236,7 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-line pb-3">
             <div>
               <h2 class="font-extrabold text-sm text-ink">Inventario Maestro de Productos</h2>
-              <p class="text-[11px] text-muted">Control de stock, precios y visibilidad en la web pública (/precios)</p>
+              <p class="text-[11px] text-muted">Control de stock, precios, Tienda (/catalogo) y Salones a consignación (/eventos)</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <!-- Exportación: Excel y CSV -->
@@ -239,6 +255,18 @@
                 </button>
               </div>
 
+              <button id="btn-open-bulk-price" type="button"
+                class="rounded-xl border border-line bg-white hover:bg-stone-100 px-3 py-2 text-xs font-bold text-stone-700 transition-colors flex items-center gap-1.5 cursor-pointer">
+                <span>📈</span>
+                <span>Ajuste %</span>
+              </button>
+
+              <button id="btn-open-import-xlsx" type="button"
+                class="rounded-xl border border-line bg-white hover:bg-stone-100 px-3 py-2 text-xs font-bold text-stone-700 transition-colors flex items-center gap-1.5 cursor-pointer">
+                <span>📥</span>
+                <span>Importar</span>
+              </button>
+
               <button id="add-product-btn"
                 class="flex-1 sm:flex-none rounded-xl bg-ink text-white px-4 py-2 text-xs font-bold hover:bg-stone-800 active:scale-95 transition-all shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
                 <span class="text-sm font-bold leading-none">+</span>
@@ -248,10 +276,14 @@
           </div>
 
           <div class="relative">
-            <input id="admin-search" type="search" placeholder="Buscar por nombre o descripción..."
+            <label for="admin-search" class="sr-only">Buscar productos por nombre, descripción o proveedor</label>
+            <input id="admin-search" type="search" placeholder="Buscar por nombre, descripción o proveedor..."
               class="w-full rounded-xl bg-stone-50 border border-line pl-9 pr-3 py-2.5 text-xs outline-none focus:bg-white focus:border-stone-400 transition-all" />
-            <span class="absolute left-3 top-2.5 text-stone-400 text-xs">🔍</span>
+            <span aria-hidden="true" class="absolute left-3 top-2.5 text-stone-400 text-xs">🔍</span>
           </div>
+
+          <!-- Filtros rápidos de estado -->
+          <div id="admin-status-filters" class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
 
           <!-- Filtro de Categorías -->
           <div id="admin-categories" class="flex gap-1.5 overflow-x-auto no-scrollbar py-1 -mx-1 px-1">
@@ -285,64 +317,105 @@
 
       <!-- ================== PESTAÑA 2: GESTIÓN DE CATEGORÍAS ================== -->
       <div id="section-categories" class="hidden space-y-4">
-        <section class="bg-white p-4 sm:p-5 rounded-2xl border border-line shadow-xs space-y-3.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-line pb-3">
-            <div>
-              <h2 class="font-extrabold text-sm text-ink">Gestión de Categorías</h2>
-              <p class="text-[11px] text-muted">Creá, editá y organizá las categorías para clasificar tus productos</p>
-            </div>
-            <button id="add-category-btn"
-              class="w-full sm:w-auto rounded-xl bg-ink text-white px-4 py-2 text-xs font-bold hover:bg-stone-800 active:scale-95 transition-all shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
-              <span class="text-sm font-bold leading-none">+</span>
-              <span>Nueva Categoría</span>
-            </button>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
+          <div>
+            <h2 class="font-extrabold text-sm text-ink">Gestión de Categorías</h2>
+            <p class="text-[11px] text-muted">Creá, editá y organizá las categorías para clasificar tus productos</p>
           </div>
+          <button id="add-category-btn"
+            class="w-full sm:w-auto rounded-xl bg-ink text-white px-4 py-2 text-xs font-bold hover:bg-stone-800 active:scale-95 transition-all shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+            <span class="text-sm font-bold leading-none">+</span>
+            <span>Nueva Categoría</span>
+          </button>
+        </div>
 
-          <div id="categories-table" class="bg-white rounded-xl border border-line overflow-hidden">
-            <!-- Renderizado dinámicamente -->
-          </div>
-        </section>
+        <div id="categories-table" class="bg-white rounded-2xl border border-line shadow-xs overflow-hidden">
+          <!-- Renderizado dinámicamente -->
+        </div>
       </div>
 
-      <!-- ================== PESTAÑA 2: GESTIÓN DE OFERTAS Y COMBOS ================== -->
-      <div id="section-ofertas" class="hidden space-y-4">
-        <section class="bg-white p-4 sm:p-5 rounded-2xl border border-line shadow-xs space-y-3.5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 border-b border-line pb-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 class="font-extrabold text-sm text-ink">Ofertas del Día y Combos</h2>
-                <span class="rounded-full bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 text-[10px] font-bold">Módulo v1</span>
-              </div>
-              <p class="text-[11px] text-muted">Promociones por tiempo limitado con encargo directo por WhatsApp</p>
-            </div>
-            <div class="flex items-center gap-2 w-full sm:w-auto">
-              <a href="/ofertas" target="_blank"
-                class="rounded-xl border border-line bg-white hover:bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 transition-colors inline-flex items-center gap-1 shadow-2xs">
-                <span>Ver /ofertas</span> ↗
-              </a>
-              <button id="add-oferta-btn" type="button"
-                class="flex-1 sm:flex-none rounded-xl bg-ink text-white px-4 py-2 text-xs font-bold hover:bg-stone-800 active:scale-95 transition-all shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
-                <span class="text-sm font-bold leading-none">+</span>
-                <span>Nueva Oferta</span>
-              </button>
-            </div>
+      <!-- ================== PESTAÑA: PEDIDOS WHATSAPP ================== -->
+      <div id="section-orders" class="hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h2 class="font-extrabold text-sm text-ink">Pedidos Recibidos desde la Web</h2>
+            <p id="orders-summary-stats" class="text-[11px] text-muted">Cargando resumen...</p>
           </div>
+          <button id="refresh-orders-btn" type="button"
+            class="w-full sm:w-auto rounded-xl border border-line bg-white hover:bg-stone-100 px-3.5 py-2 text-xs font-bold text-stone-700 cursor-pointer">
+            ↻ Actualizar
+          </button>
+        </div>
 
-          <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 leading-relaxed flex items-start gap-2.5">
-            <span class="text-base leading-none">⚡</span>
-            <div>
-              <p class="font-bold">Módulo dedicado para clientes de promociones y combos</p>
-              <p class="text-[11px] text-amber-800 mt-0.5">
-                Las ofertas activas se muestran en <strong>/ofertas</strong> con cuenta regresiva de vigencia, cálculo automático de descuento (% OFF) y botón de encargo directo por WhatsApp.
-              </p>
-            </div>
+        <p id="orders-sql-notice" class="hidden rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          Ejecutá <strong>docs/migracion_canales_pedidos_consignaciones.sql</strong> en Supabase para sincronizar pedidos entre dispositivos (por ahora se muestran los locales).
+        </p>
+
+        <div id="orders-status-filters" class="flex gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+
+        <div class="bg-white rounded-2xl border border-line shadow-xs overflow-hidden">
+          <div id="orders-list" class="divide-y divide-line"></div>
+        </div>
+      </div>
+
+      <!-- ================== PESTAÑA: CONSIGNACIONES SALONES ================== -->
+      <div id="section-consignments" class="hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h2 class="font-extrabold text-sm text-ink">Control de Consignaciones para Salones</h2>
+            <p class="text-[11px] text-muted">Registrá salidas para eventos, cargá lo devuelto al cierre y calculá el total consumido.</p>
           </div>
-        </section>
+          <button id="add-consignment-btn" type="button"
+            class="w-full sm:w-auto rounded-xl bg-ink text-white px-4 py-2 text-xs font-bold hover:bg-stone-800 active:scale-95 transition-all shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+            <span class="text-sm font-bold leading-none">+</span>
+            <span>Nueva Consignación</span>
+          </button>
+        </div>
+
+        <p id="consignments-sql-notice" class="hidden rounded-xl bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+          Ejecutá <strong>docs/migracion_canales_pedidos_consignaciones.sql</strong> en Supabase para guardar consignaciones en la nube (por ahora se guardan en este navegador).
+        </p>
+
+        <div class="bg-white rounded-2xl border border-line shadow-xs overflow-hidden">
+          <div id="consignments-list" class="divide-y divide-line"></div>
+        </div>
+      </div>
+
+      <!-- ================== PESTAÑA: GESTIÓN DE OFERTAS Y COMBOS ================== -->
+      <div id="section-ofertas" class="hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-1">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="font-extrabold text-sm text-ink">Ofertas del Día y Combos</h2>
+              <span class="rounded-full bg-amber-50 text-amber-800 px-2 py-0.5 text-[10px] font-bold">Módulo v1</span>
+            </div>
+            <p class="text-[11px] text-muted">Promociones por tiempo limitado con encargo directo por WhatsApp</p>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+            <a href="/ofertas" target="_blank"
+              class="rounded-xl border border-line bg-white hover:bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 transition-colors inline-flex items-center gap-1 shadow-2xs">
+              <span>Ver /ofertas</span> ↗
+            </a>
+            <a href="/catalogo" target="_blank"
+              class="rounded-xl border border-line bg-white hover:bg-stone-50 px-3 py-2 text-xs font-bold text-stone-700 transition-colors inline-flex items-center gap-1 shadow-2xs">
+              <span>Ver /catalogo</span> ↗
+            </a>
+            <button id="add-oferta-btn" type="button"
+              class="flex-1 sm:flex-none rounded-xl bg-ink text-white px-4 py-2 text-xs font-bold hover:bg-stone-800 active:scale-95 transition-all shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+              <span class="text-sm font-bold leading-none">+</span>
+              <span>Nueva Oferta</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="px-3.5 py-2.5 rounded-xl bg-amber-50/90 text-xs text-amber-950 leading-relaxed">
+          ⚡ Podés publicar cada oferta en <strong>/ofertas</strong>, en <strong>/catalogo</strong> o en <strong>ambas</strong> páginas, con vigencia, descuento (% OFF) y texto listo para compartir en redes.
+        </p>
 
         <!-- Tabla / Listado de Ofertas -->
         <div class="bg-white rounded-2xl border border-line shadow-xs overflow-hidden">
           <div class="px-4 py-3 border-b border-line bg-stone-50 flex items-center justify-between">
-            <h2 class="text-xs font-bold text-stone-700 uppercase tracking-wider">Promociones y Combos Registrados</h2>
+            <h3 class="text-xs font-bold text-stone-700 uppercase tracking-wider">Promociones y Combos Registrados</h3>
             <span class="text-[10px] sm:text-[11px] text-muted">Gestión de vigencia y descuentos</span>
           </div>
           <div id="ofertas-table" class="divide-y divide-line">
@@ -352,119 +425,137 @@
       </div>
 
       <!-- ================== PESTAÑA 3: CARTELERÍA Y CÓDIGOS QR ================== -->
-      <div id="section-posters" class="hidden space-y-4">
-        <section class="bg-white rounded-3xl border border-line p-5 sm:p-6 shadow-xs space-y-4">
+      <div id="section-posters" class="hidden space-y-5">
+        <div class="space-y-1">
+          <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 uppercase">
+            Material para el local
+          </span>
+          <h2 class="font-extrabold text-base text-ink">Cartelería y Códigos QR para el Mostrador</h2>
+          <p class="text-xs text-muted leading-relaxed">
+            Descargá los códigos QR o imprimí el cartel A4 listo para colocar en la pared o mostrador del negocio.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+          <!-- QR Catálogo -->
+          <div class="p-4 rounded-2xl bg-white border border-line shadow-xs flex flex-col items-center gap-3 text-center">
+            <img src="/qr/qr-precios-1000px.png" alt="QR Catálogo Web" class="w-24 h-24 p-1 bg-stone-50 rounded-xl object-contain shrink-0" />
+            <div class="space-y-1 w-full min-w-0">
+              <h3 class="font-bold text-xs text-ink">Catálogo Web</h3>
+              <p class="text-[11px] text-muted">Redirige a /catalogo para clientes regulares.</p>
+              <div class="flex flex-wrap gap-1.5 pt-1.5 justify-center">
+                <a href="/qr/qr-precios-1000px.png" download="qr-almacen-precios.png"
+                  class="rounded-lg bg-white border border-line hover:bg-stone-100 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors shadow-2xs">
+                  PNG HD
+                </a>
+                <a href="/qr/qr-precios-vector.svg" download="qr-almacen-precios.svg"
+                  class="rounded-lg bg-white border border-line hover:bg-stone-100 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors shadow-2xs">
+                  SVG
+                </a>
+                <a href="/catalogo" target="_blank"
+                  class="rounded-lg bg-stone-100 hover:bg-stone-200 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors">
+                  Probar ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- QR Ofertas Diarias y Combos -->
+          <div class="p-4 rounded-2xl bg-amber-50/70 border border-amber-200 shadow-xs flex flex-col items-center gap-3 text-center">
+            <img src="/qr/qr-ofertas-1000px.png" alt="QR Ofertas Diarias" class="w-24 h-24 p-1 bg-white rounded-xl object-contain shrink-0" />
+            <div class="space-y-1 w-full min-w-0">
+              <div class="flex items-center justify-center gap-1">
+                <span class="text-xs">🔥</span>
+                <h3 class="font-bold text-xs text-amber-950">Ofertas y Combos</h3>
+              </div>
+              <p class="text-[11px] text-amber-800">Apunta a /ofertas para clientes de promociones.</p>
+              <div class="flex flex-wrap gap-1.5 pt-1.5 justify-center">
+                <a href="/qr/qr-ofertas-1000px.png" download="qr-almacen-ofertas.png"
+                  class="rounded-lg bg-white border border-amber-200 hover:bg-amber-100/50 px-2 py-1 text-[10px] font-semibold text-amber-900 transition-colors shadow-2xs">
+                  PNG HD
+                </a>
+                <a href="/qr/qr-ofertas-vector.svg" download="qr-almacen-ofertas.svg"
+                  class="rounded-lg bg-white border border-amber-200 hover:bg-amber-100/50 px-2 py-1 text-[10px] font-semibold text-amber-900 transition-colors shadow-2xs">
+                  SVG
+                </a>
+                <a href="/ofertas" target="_blank"
+                  class="rounded-lg bg-amber-100 hover:bg-amber-200 px-2 py-1 text-[10px] font-semibold text-amber-900 transition-colors">
+                  Probar ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- QR Instagram -->
+          <div class="p-4 rounded-2xl bg-white border border-line shadow-xs flex flex-col items-center gap-3 text-center">
+            <img src="/qr/qr-instagram-1000px.png" alt="QR Instagram" class="w-24 h-24 p-1 bg-stone-50 rounded-xl object-contain shrink-0" />
+            <div class="space-y-1 w-full min-w-0">
+              <h3 class="font-bold text-xs text-ink">Instagram Oficial</h3>
+              <p class="text-[11px] text-muted">Apunta a /ig y redirige a tus redes.</p>
+              <div class="flex flex-wrap gap-1.5 pt-1.5 justify-center">
+                <a href="/qr/qr-instagram-1000px.png" download="qr-instagram-quique.png"
+                  class="rounded-lg bg-white border border-line hover:bg-stone-100 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors shadow-2xs">
+                  PNG HD
+                </a>
+                <a href="/ig" target="_blank"
+                  class="rounded-lg bg-stone-100 hover:bg-stone-200 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors">
+                  Probar ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Portal Salones / Eventos -->
+          <div class="p-4 rounded-2xl bg-tan-light border border-tan/50 shadow-xs flex flex-col items-center justify-between gap-3 text-center">
+            <div class="w-24 h-24 bg-white rounded-xl flex items-center justify-center text-3xl shrink-0" aria-hidden="true">
+              🎉
+            </div>
+            <div class="space-y-1 w-full min-w-0">
+              <h3 class="font-bold text-xs text-espresso">Salones / Eventos</h3>
+              <p class="text-[11px] text-tan-ink">Enlace privado /eventos para pedidos a consignación.</p>
+              <div class="flex flex-wrap gap-1.5 pt-1.5 justify-center">
+                <button id="copy-eventos-link-btn" type="button"
+                  class="rounded-lg bg-white border border-tan/50 hover:bg-stone-100 px-2 py-1 text-[10px] font-semibold text-espresso transition-colors shadow-2xs cursor-pointer">
+                  Copiar link
+                </button>
+                <a href="/eventos" target="_blank"
+                  class="rounded-lg bg-espresso/10 hover:bg-espresso/20 px-2 py-1 text-[10px] font-semibold text-espresso transition-colors">
+                  Probar ↗
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-line p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
           <div>
-            <span class="inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200 uppercase mb-1">
-              Material para el local
-            </span>
-            <h2 class="font-extrabold text-base text-ink">Cartelería y Códigos QR para el Mostrador</h2>
-            <p class="text-xs text-muted mt-0.5 leading-relaxed">
-              Descargá los códigos QR o imprimí el cartel A4 listo para colocar en la pared o mostrador del negocio.
-            </p>
+            <p class="text-xs font-bold text-stone-800">Carteles A4 Listos para Imprimir</p>
+            <p class="text-[11px] text-muted">Elegí qué cartel querés colocar en el mostrador o vidriera</p>
           </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 pt-2 border-t border-line">
-            <!-- QR Catálogo -->
-            <div class="p-3.5 rounded-2xl bg-stone-50 border border-line flex flex-col items-center gap-3 text-center">
-              <div class="w-24 h-24 p-1.5 bg-white rounded-xl border border-line shadow-xs shrink-0 flex items-center justify-center">
-                <img src="/qr/qr-precios-1000px.png" alt="QR Catálogo Precios" class="w-full h-full object-contain" />
-              </div>
-              <div class="space-y-1 w-full min-w-0">
-                <h3 class="font-bold text-xs text-ink">Catálogo de Precios</h3>
-                <p class="text-[11px] text-muted">Apunta a /precios para clientes regulares.</p>
-                <div class="flex flex-wrap gap-1.5 pt-1.5 justify-center">
-                  <a href="/qr/qr-precios-1000px.png" download="qr-almacen-precios.png"
-                    class="rounded-lg bg-white border border-line hover:bg-stone-100 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors shadow-2xs">
-                    PNG HD
-                  </a>
-                  <a href="/qr/qr-precios-vector.svg" download="qr-almacen-precios.svg"
-                    class="rounded-lg bg-white border border-line hover:bg-stone-100 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors shadow-2xs">
-                    SVG
-                  </a>
-                  <a href="/precios" target="_blank"
-                    class="rounded-lg bg-stone-100 hover:bg-stone-200 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors">
-                    Probar ↗
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <!-- QR Ofertas Diarias y Combos -->
-            <div class="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 flex flex-col items-center gap-3 text-center">
-              <div class="w-24 h-24 p-1.5 bg-white rounded-xl border border-amber-300 shadow-xs shrink-0 flex items-center justify-center">
-                <img src="/qr/qr-ofertas-1000px.png" alt="QR Ofertas Diarias" class="w-full h-full object-contain" />
-              </div>
-              <div class="space-y-1 w-full min-w-0">
-                <div class="flex items-center justify-center gap-1">
-                  <span class="text-xs">🔥</span>
-                  <h3 class="font-bold text-xs text-amber-950">Ofertas y Combos</h3>
-                </div>
-                <p class="text-[11px] text-amber-800">Apunta a /ofertas para clientes de promociones.</p>
-                <div class="flex flex-wrap gap-1.5 pt-1.5 justify-center">
-                  <a href="/qr/qr-ofertas-1000px.png" download="qr-almacen-ofertas.png"
-                    class="rounded-lg bg-white border border-amber-200 hover:bg-amber-100/50 px-2 py-1 text-[10px] font-semibold text-amber-900 transition-colors shadow-2xs">
-                    PNG HD
-                  </a>
-                  <a href="/qr/qr-ofertas-vector.svg" download="qr-almacen-ofertas.svg"
-                    class="rounded-lg bg-white border border-amber-200 hover:bg-amber-100/50 px-2 py-1 text-[10px] font-semibold text-amber-900 transition-colors shadow-2xs">
-                    SVG
-                  </a>
-                  <a href="/ofertas" target="_blank"
-                    class="rounded-lg bg-amber-100 hover:bg-amber-200 px-2 py-1 text-[10px] font-semibold text-amber-900 transition-colors">
-                    Probar ↗
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            <!-- QR Instagram -->
-            <div class="p-3.5 rounded-2xl bg-stone-50 border border-line flex flex-col items-center gap-3 text-center">
-              <div class="w-24 h-24 p-1.5 bg-white rounded-xl border border-line shadow-xs shrink-0 flex items-center justify-center">
-                <img src="/qr/qr-instagram-1000px.png" alt="QR Instagram" class="w-full h-full object-contain" />
-              </div>
-              <div class="space-y-1 w-full min-w-0">
-                <h3 class="font-bold text-xs text-ink">Instagram Oficial</h3>
-                <p class="text-[11px] text-muted">Apunta a /ig y redirige a tus redes.</p>
-                <div class="flex flex-wrap gap-1.5 pt-1.5 justify-center">
-                  <a href="/qr/qr-instagram-1000px.png" download="qr-instagram-quique.png"
-                    class="rounded-lg bg-white border border-line hover:bg-stone-100 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors shadow-2xs">
-                    PNG HD
-                  </a>
-                  <a href="/ig" target="_blank"
-                    class="rounded-lg bg-stone-100 hover:bg-stone-200 px-2 py-1 text-[10px] font-semibold text-stone-700 transition-colors">
-                    Probar ↗
-                  </a>
-                </div>
-              </div>
-            </div>
+          <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+            <button id="print-poster-precios-btn" type="button"
+              class="flex-1 sm:flex-none rounded-xl bg-ink text-white px-4 py-2.5 text-xs font-bold hover:bg-stone-800 active:scale-95 transition-all shadow-xs inline-flex items-center justify-center gap-1.5 cursor-pointer">
+              <span>🖨️</span>
+              <span>Cartel Catálogo A4</span>
+            </button>
+            <button id="print-poster-ofertas-btn" type="button"
+              class="flex-1 sm:flex-none rounded-xl bg-amber-600 text-white px-4 py-2.5 text-xs font-bold hover:bg-amber-700 active:scale-95 transition-all shadow-xs inline-flex items-center justify-center gap-1.5 cursor-pointer">
+              <span>🔥</span>
+              <span>Cartel Ofertas A4</span>
+            </button>
+            <button id="print-poster-eventos-btn" type="button"
+              class="flex-1 sm:flex-none rounded-xl bg-tan-ink text-white px-4 py-2.5 text-xs font-bold hover:bg-espresso active:scale-95 transition-all shadow-xs inline-flex items-center justify-center gap-1.5 cursor-pointer">
+              <span>🎉</span>
+              <span>Cartel Salones A4</span>
+            </button>
           </div>
-
-          <div class="pt-3 border-t border-line flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-bold text-stone-800">Carteles A4 Listos para Imprimir</p>
-              <p class="text-[11px] text-muted">Elegí qué cartel querés colocar en el mostrador o vidriera</p>
-            </div>
-            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
-              <button id="print-poster-precios-btn" type="button"
-                class="flex-1 sm:flex-none rounded-xl bg-ink text-white px-4 py-2.5 text-xs font-bold hover:bg-stone-800 active:scale-95 transition-all shadow-xs inline-flex items-center justify-center gap-1.5 cursor-pointer">
-                <span>🖨️</span>
-                <span>Cartel Catálogo A4</span>
-              </button>
-              <button id="print-poster-ofertas-btn" type="button"
-                class="flex-1 sm:flex-none rounded-xl bg-amber-600 text-white px-4 py-2.5 text-xs font-bold hover:bg-amber-700 active:scale-95 transition-all shadow-xs inline-flex items-center justify-center gap-1.5 cursor-pointer">
-                <span>🔥</span>
-                <span>Cartel Ofertas A4</span>
-              </button>
-            </div>
-          </div>
-        </section>
+        </div>
       </div>
     </main>
 
     <!-- Footer Admin Limpio -->
     <footer class="mt-auto py-6 border-t border-line text-center text-xs text-muted">
-      <p>© Almacén Quique — Panel de Administración • <a href="/" target="_blank" class="underline hover:text-ink font-semibold">Ver catálogo público</a></p>
+      <p>© Despensa Quique — Panel de Administración • <a href="/" target="_blank" class="underline hover:text-ink font-semibold">Ver catálogo público</a></p>
     </footer>
   </div>
 
@@ -473,14 +564,14 @@
     <div class="p-5 sm:p-6">
       <div class="flex items-center justify-between mb-4">
         <h3 id="category-modal-title" class="font-extrabold text-base text-ink">Categoría</h3>
-        <button id="cancel-category-btn" type="button" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
+        <button id="cancel-category-btn" type="button" aria-label="Cerrar formulario de categoría" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
       </div>
 
       <form id="category-form" class="space-y-3.5">
         <input type="hidden" id="cat-id" />
 
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Nombre de la categoría</label>
+          <label for="cat-name" class="block text-xs font-semibold text-stone-700 mb-1">Nombre de la categoría</label>
           <input id="cat-name" type="text" required placeholder="Ej: Bebidas, Cervezas, Vinos..."
             class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2.5 text-xs outline-none focus:bg-white focus:border-stone-400" />
         </div>
@@ -499,21 +590,21 @@
     <div class="p-5 sm:p-6">
       <div class="flex items-center justify-between mb-4">
         <h3 id="modal-title" class="font-extrabold text-base text-ink">Producto</h3>
-        <button id="cancel-modal-btn" type="button" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
+        <button id="cancel-modal-btn" type="button" aria-label="Cerrar formulario de producto" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
       </div>
 
       <form id="product-form" class="space-y-3.5">
         <input type="hidden" id="prod-id" />
 
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Nombre del Producto</label>
+          <label for="prod-name" class="block text-xs font-semibold text-stone-700 mb-1">Nombre del Producto</label>
           <input id="prod-name" type="text" required placeholder="Ej: Coca Cola 2.25 L"
             class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label class="block text-xs font-semibold text-stone-700">Categoría</label>
+            <label for="prod-category" class="block text-xs font-semibold text-stone-700">Categoría</label>
             <button type="button" id="btn-quick-new-cat" class="text-[11px] text-blue-600 hover:underline font-semibold cursor-pointer">
               + Nueva categoría
             </button>
@@ -526,12 +617,12 @@
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-semibold text-stone-700 mb-1">Precio ($)</label>
+            <label for="prod-price" class="block text-xs font-semibold text-stone-700 mb-1">Precio ($)</label>
             <input id="prod-price" type="number" step="50" min="0" required placeholder="2500"
               class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-stone-700 mb-1">Unidad de venta</label>
+            <label for="prod-unit" class="block text-xs font-semibold text-stone-700 mb-1">Unidad de venta</label>
             <select id="prod-unit"
               class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400">
               <option value="c/u">Por Unidad (c/u)</option>
@@ -541,7 +632,7 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Descripción / Tamaño (opcional)</label>
+          <label for="prod-desc" class="block text-xs font-semibold text-stone-700 mb-1">Descripción / Tamaño (opcional)</label>
           <input id="prod-desc" type="text" placeholder="Ej: Botella descartable 2.25 L"
             class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
         </div>
@@ -553,7 +644,38 @@
           </label>
           <label class="flex items-center gap-2 cursor-pointer select-none">
             <input id="prod-catalog" type="checkbox" checked class="w-4 h-4 rounded text-ink focus:ring-ink" />
-            <span class="text-xs font-semibold text-stone-700">Visible en catálogo público web (/precios)</span>
+            <span class="text-xs font-semibold text-stone-700">Visible en Tienda General (/catalogo)</span>
+          </label>
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input id="prod-consignacion" type="checkbox" class="w-4 h-4 rounded text-espresso focus:ring-espresso" />
+            <span class="text-xs font-semibold text-espresso">Habilitado para Salones / Consignación (/eventos)</span>
+          </label>
+        </div>
+
+        <div>
+          <label for="prod-consignacion-price" class="block text-xs font-semibold text-stone-700 mb-1">Precio Especial Salón ($ — opcional)</label>
+          <input id="prod-consignacion-price" type="number" step="50" min="0" placeholder="Opcional (usa precio normal si queda vacío)"
+            class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
+        </div>
+
+        <div class="pt-2 border-t border-line space-y-2.5">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-muted">Control interno (solo visible en Admin)</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="prod-cost" class="block text-xs font-semibold text-stone-700 mb-1">Costo ($)</label>
+              <input id="prod-cost" type="number" step="50" min="0" placeholder="Opcional"
+                class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
+            </div>
+            <div>
+              <label for="prod-supplier" class="block text-xs font-semibold text-stone-700 mb-1">Proveedor</label>
+              <input id="prod-supplier" type="text" placeholder="Ej: Distribuidora Norte"
+                class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
+            </div>
+          </div>
+          <p id="prod-margin-preview" class="hidden text-[11px] font-bold text-emerald-700"></p>
+          <label class="flex items-center gap-2 cursor-pointer select-none">
+            <input id="prod-consignacion-supplier" type="checkbox" class="w-4 h-4 rounded text-ink focus:ring-ink" />
+            <span class="text-xs font-medium text-stone-700">Mercadería recibida a consignación del proveedor</span>
           </label>
         </div>
 
@@ -574,14 +696,14 @@
           <h3 id="oferta-modal-title" class="font-extrabold text-base text-ink">Nueva Oferta / Combo</h3>
           <p class="text-xs text-muted">Promoción especial por tiempo limitado</p>
         </div>
-        <button id="cancel-oferta-btn" type="button" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
+        <button id="cancel-oferta-btn" type="button" aria-label="Cerrar formulario de oferta" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
       </div>
 
       <form id="oferta-form" class="space-y-3.5">
         <input type="hidden" id="oferta-id" />
 
         <!-- Armador Inteligente de Combo desde el Inventario -->
-        <div class="p-3 sm:p-3.5 rounded-2xl bg-amber-50/60 border border-amber-200 space-y-3">
+        <div class="p-3 sm:p-3.5 rounded-2xl bg-amber-50/70 space-y-3">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-amber-950 flex items-center gap-1.5">
               <span>📦</span>
@@ -593,9 +715,10 @@
           <!-- Buscador Predictivo en Vivo (para catálogos de +1000 productos) -->
           <div class="relative">
             <div class="relative">
+              <label for="combo-search-input" class="sr-only">Buscar productos para agregar al combo</label>
               <input id="combo-search-input" type="text" autocomplete="off" placeholder="🔍 Escribí para buscar productos o fiambres..."
                 class="w-full rounded-xl bg-white border border-line px-3.5 py-2.5 text-xs outline-none focus:border-stone-400 pr-8" />
-              <button id="combo-search-clear" type="button" class="hidden absolute right-2.5 top-2.5 text-stone-400 hover:text-stone-700 text-xs font-bold cursor-pointer">✕</button>
+              <button id="combo-search-clear" type="button" aria-label="Limpiar búsqueda de productos" class="hidden absolute right-2.5 top-2.5 text-stone-400 hover:text-stone-700 text-xs font-bold cursor-pointer">✕</button>
             </div>
 
             <!-- Dropdown de sugerencias filtradas -->
@@ -605,7 +728,7 @@
           </div>
 
           <!-- Panel de Producto Seleccionado: Cantidad / Peso dinámico -->
-          <div id="combo-selected-panel" class="hidden p-3 sm:p-3.5 rounded-2xl bg-white border border-amber-300 shadow-2xs space-y-3">
+          <div id="combo-selected-panel" class="hidden p-3 sm:p-3.5 rounded-xl bg-white space-y-3">
             <!-- Encabezado del Producto Elegido -->
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-100 pb-2.5">
               <div class="min-w-0 flex-1">
@@ -628,7 +751,7 @@
                     ⚖️ Por Peso (g)
                   </button>
                 </div>
-                <button id="combo-deselect-btn" type="button" class="text-stone-400 hover:text-rose-600 text-xs font-bold p-1 cursor-pointer" title="Cambiar producto">✕</button>
+                <button id="combo-deselect-btn" type="button" aria-label="Cambiar producto seleccionado" class="text-stone-400 hover:text-rose-600 text-xs font-bold p-1 cursor-pointer" title="Cambiar producto">✕</button>
               </div>
             </div>
 
@@ -658,26 +781,26 @@
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Título de la Oferta o Combo</label>
+          <label for="oferta-titulo" class="block text-xs font-semibold text-stone-700 mb-1">Título de la Oferta o Combo</label>
           <input id="oferta-titulo" type="text" required placeholder="Ej: Combo Fernet Branca + Coca Cola"
             class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Detalle / Qué incluye el combo</label>
+          <label for="oferta-descripcion" class="block text-xs font-semibold text-stone-700 mb-1">Detalle / Qué incluye el combo</label>
           <textarea id="oferta-descripcion" rows="3" required placeholder="Ej: 1 Salame Criollo + 300g Queso Mar del Plata + 1 Cerveza Quilmes 1L"
             class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2 text-xs outline-none focus:bg-white focus:border-stone-400 leading-relaxed"></textarea>
         </div>
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-semibold text-stone-700 mb-1">Precio Regular ($)</label>
+            <label for="oferta-precio-regular" class="block text-xs font-semibold text-stone-700 mb-1">Precio Regular ($)</label>
             <input id="oferta-precio-regular" type="number" step="50" min="0" placeholder="15000 (Tachado)"
               class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
             <p class="text-[10px] text-muted mt-0.5">Precio de lista tachado</p>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-stone-700 mb-1">Precio Oferta ($)</label>
+            <label for="oferta-precio-oferta" class="block text-xs font-semibold text-stone-700 mb-1">Precio Oferta ($)</label>
             <input id="oferta-precio-oferta" type="number" step="50" min="0" required placeholder="11900"
               class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs font-bold text-ink outline-none focus:bg-white focus:border-stone-400" />
             <p class="text-[10px] text-muted mt-0.5">Precio promocional real</p>
@@ -692,15 +815,25 @@
 
         <div class="grid grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-xs font-semibold text-stone-700 mb-1">Vigencia hasta (opcional)</label>
+            <label for="oferta-vigencia" class="block text-xs font-semibold text-stone-700 mb-1">Vigencia hasta (opcional)</label>
             <input id="oferta-vigencia" type="datetime-local"
               class="w-full rounded-xl bg-stone-50 border border-line px-2 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-stone-700 mb-1">Stock límite (opcional)</label>
+            <label for="oferta-stock" class="block text-xs font-semibold text-stone-700 mb-1">Stock límite (opcional)</label>
             <input id="oferta-stock" type="number" min="1" placeholder="Ej: 10 (o vacío)"
               class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
           </div>
+        </div>
+
+        <div>
+          <label for="oferta-visibilidad" class="block text-xs font-semibold text-stone-700 mb-1">Dónde mostrar esta oferta</label>
+          <select id="oferta-visibilidad"
+            class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs font-semibold text-ink outline-none focus:bg-white focus:border-stone-400">
+            <option value="ambas">🔥 + 🏷️ En ambas (/ofertas y /catalogo)</option>
+            <option value="ofertas">🔥 Solo en /ofertas</option>
+            <option value="catalogo">🏷️ Solo en /catalogo</option>
+          </select>
         </div>
 
         <div class="pt-1">
@@ -725,19 +858,19 @@
       <div class="flex items-center justify-between pb-3 border-b border-line mb-4">
         <div>
           <h3 class="font-extrabold text-base text-ink">Configuración de WhatsApp y Mensajes</h3>
-          <p class="text-xs text-muted">Personalizá cómo se comunica tu almacén con los clientes</p>
+          <p class="text-xs text-muted">Personalizá cómo se comunica tu despensa con los clientes</p>
         </div>
-        <button id="cancel-settings-btn" type="button" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
+        <button id="cancel-settings-btn" type="button" aria-label="Cerrar configuración" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
       </div>
 
       <!-- Selector de Tonos Predefinidos -->
       <div class="mb-4 p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200">
-        <label class="block text-xs font-bold text-amber-950 mb-1">Plantillas de Tono Predefinidas</label>
+        <label for="tone-preset-select" class="block text-xs font-bold text-amber-950 mb-1">Plantillas de Tono Predefinidas</label>
         <p class="text-[11px] text-amber-800 mb-2">Elegí un estilo y rellenamos los mensajes automáticamente:</p>
         <select id="tone-preset-select" class="w-full rounded-xl bg-white border border-amber-300 px-3 py-2 text-xs font-semibold text-stone-800 outline-none focus:ring-2 focus:ring-amber-500/20">
           <option value="custom">✏️ Personalizado (Escribir mis propios textos)</option>
           <option value="barrio">🏠 1. De Barrio y Amiguero (Cálido y cercano)</option>
-          <option value="agil">⚡ 2. Ágil y Directo (Rápido, delivery)</option>
+          <option value="agil">⚡ 2. Ágil y Directo (Recomendado, claro y rápido)</option>
           <option value="profesional">💼 3. Profesional y Cordial (Formal y atento)</option>
           <option value="previa">🍻 4. Previas y Picadas (Buena onda, fin de semana)</option>
           <option value="moderno">🛒 5. Moderno y Conciso (Estilo App)</option>
@@ -747,7 +880,7 @@
       <form id="settings-form" class="space-y-4">
         <!-- Número de WhatsApp -->
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Número de WhatsApp del Negocio</label>
+          <label for="setting-wa-number" class="block text-xs font-semibold text-stone-700 mb-1">Número de WhatsApp del Negocio</label>
           <input id="setting-wa-number" type="tel" required placeholder="5491166168970"
             class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2.5 text-xs outline-none focus:bg-white focus:border-stone-400 font-mono" />
           <p class="text-[10px] text-muted mt-1">Formato internacional sin espacios: código de país + código de área + celular (Ej: 5491166168970).</p>
@@ -755,7 +888,7 @@
 
         <!-- Mensaje de Consulta General -->
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Mensaje de Consulta General (Botón web)</label>
+          <label for="setting-wa-consulta" class="block text-xs font-semibold text-stone-700 mb-1">Mensaje de Consulta General (Botón web)</label>
           <textarea id="setting-wa-consulta" rows="2" required
             class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400"></textarea>
           <p class="text-[10px] text-muted mt-0.5">Texto que se precarga cuando el cliente toca "Consultar" en el encabezado.</p>
@@ -764,27 +897,45 @@
         <!-- Pedidos del Carrito -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-stone-700 mb-1">Saludo del Pedido (Carrito)</label>
+            <label for="setting-wa-saludo" class="block text-xs font-semibold text-stone-700 mb-1">Saludo del Pedido (Carrito)</label>
             <textarea id="setting-wa-saludo" rows="2" required
               class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400"></textarea>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-stone-700 mb-1">Pie del Pedido (Carrito)</label>
+            <label for="setting-wa-pie" class="block text-xs font-semibold text-stone-700 mb-1">Pie del Pedido (Carrito)</label>
             <textarea id="setting-wa-pie" rows="2" required
               class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white focus:border-stone-400"></textarea>
           </div>
         </div>
 
+        <!-- Estado manual y aviso en la tienda -->
+        <div class="pt-3 border-t border-line space-y-3">
+          <div>
+            <label for="setting-store-mode" class="block text-xs font-semibold text-stone-700 mb-1">Estado de Atención en la Web</label>
+            <select id="setting-store-mode"
+              class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs font-semibold text-ink outline-none focus:bg-white focus:border-stone-400">
+              <option value="auto">🕒 Automático según horarios de temporada</option>
+              <option value="force_open">🟢 Forzar Abierto ahora (ej. feriado / horario extendido)</option>
+              <option value="force_closed">🔴 Pausar / Cerrado momentáneamente</option>
+            </select>
+          </div>
+          <div>
+            <label for="setting-store-notice" class="block text-xs font-semibold text-stone-700 mb-1">Aviso breve en portada y cabecera (opcional)</label>
+            <input id="setting-store-notice" type="text" maxlength="120" placeholder="Ej: Hoy abrimos de corrido hasta las 20 hs"
+              class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2 text-xs outline-none focus:bg-white focus:border-stone-400" />
+          </div>
+        </div>
+
         <!-- Sugerencia para el Celular (WhatsApp Business) -->
-        <div class="p-3.5 rounded-2xl bg-stone-100 border border-stone-200 space-y-2">
+        <div class="p-3.5 rounded-2xl bg-stone-100 space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-[11px] font-bold text-stone-800">📱 Para tu celular (WhatsApp Business)</span>
             <button type="button" id="btn-copy-auto-reply" class="text-[10px] font-bold text-ink underline hover:text-stone-600 cursor-pointer">
               Copiar texto
             </button>
           </div>
-          <p class="text-[11px] text-stone-600 italic bg-white p-2.5 rounded-xl border border-stone-200" id="suggested-auto-reply-text">
-            ¡Hola! 👋 ¡Qué hacés! Gracias por escribir a Almacén Quique. Ya leímos tu mensaje y en un toque te contestamos para prepararte el pedido o responderte la consulta. ¡Aguantanos unos minutitos!
+          <p class="text-[11px] text-stone-600 italic bg-white p-2.5 rounded-xl" id="suggested-auto-reply-text">
+            ¡Hola! 👋 ¡Qué hacés! Gracias por escribir a Despensa Quique. Ya leímos tu mensaje y en un toque te contestamos para prepararte el pedido o responderte la consulta. ¡Aguantanos unos minutitos!
           </p>
           <p class="text-[10px] text-stone-500">
             Copiá este texto y pegalo en tu app <strong>WhatsApp Business</strong> &rarr; <em>Herramientas para la empresa</em> &rarr; <em>Mensaje de bienvenida</em>.
@@ -809,18 +960,18 @@
           <h3 class="font-extrabold text-base text-ink">Cambiar Contraseña</h3>
           <p class="text-xs text-muted">Actualizá tu clave de acceso al panel</p>
         </div>
-        <button id="cancel-change-pwd-btn" type="button" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
+        <button id="cancel-change-pwd-btn" type="button" aria-label="Cerrar cambio de contraseña" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
       </div>
 
       <form id="change-pwd-form" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Nueva Contraseña</label>
+          <label for="new-password-input" class="block text-xs font-semibold text-stone-700 mb-1">Nueva Contraseña</label>
           <input id="new-password-input" type="password" required minlength="6" placeholder="Mínimo 6 caracteres"
             class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-ink/10 focus:border-stone-400" />
         </div>
 
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Confirmar Nueva Contraseña</label>
+          <label for="confirm-password-input" class="block text-xs font-semibold text-stone-700 mb-1">Confirmar Nueva Contraseña</label>
           <input id="confirm-password-input" type="password" required minlength="6" placeholder="Repetí la contraseña"
             class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-ink/10 focus:border-stone-400" />
         </div>
@@ -845,8 +996,14 @@
 
       <form id="recovery-pwd-form" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-stone-700 mb-1">Nueva Contraseña</label>
+          <label for="recovery-password-input" class="block text-xs font-semibold text-stone-700 mb-1">Nueva Contraseña</label>
           <input id="recovery-password-input" type="password" required minlength="6" placeholder="Mínimo 6 caracteres"
+            class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-ink/10 focus:border-stone-400" />
+        </div>
+
+        <div>
+          <label for="recovery-confirm-password-input" class="block text-xs font-semibold text-stone-700 mb-1">Confirmar Nueva Contraseña</label>
+          <input id="recovery-confirm-password-input" type="password" required minlength="6" placeholder="Repetí la contraseña"
             class="w-full rounded-xl bg-stone-50 border border-line px-3.5 py-2.5 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-ink/10 focus:border-stone-400" />
         </div>
 
@@ -860,11 +1017,165 @@
     </div>
   </dialog>
 
+  <!-- ================== MODAL AJUSTE MASIVO DE PRECIOS ================== -->
+  <dialog id="bulk-price-modal" class="rounded-3xl border border-line p-0 backdrop:bg-ink/40 shadow-2xl max-w-md w-[92vw] mx-auto">
+    <div class="p-5 sm:p-6">
+      <div class="flex items-center justify-between pb-3 border-b border-line mb-4">
+        <div>
+          <h3 class="font-extrabold text-base text-ink">Ajuste Masivo de Precios (%)</h3>
+          <p class="text-xs text-muted">Aumentá o aplicá descuentos por categoría con redondeo automático</p>
+        </div>
+        <button id="cancel-bulk-price-btn" type="button" aria-label="Cerrar ajuste masivo" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
+      </div>
+
+      <form id="bulk-price-form" class="space-y-3.5">
+        <div>
+          <label for="bulk-scope-cat" class="block text-xs font-semibold text-stone-700 mb-1">Categoría a modificar</label>
+          <select id="bulk-scope-cat" class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2.5 text-xs font-semibold text-ink"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="bulk-pct-input" class="block text-xs font-semibold text-stone-700 mb-1">Porcentaje (%)</label>
+            <input id="bulk-pct-input" type="number" step="0.5" required placeholder="Ej: 10 o -5"
+              class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs font-bold text-ink" />
+          </div>
+          <div>
+            <label for="bulk-rounding" class="block text-xs font-semibold text-stone-700 mb-1">Redondeo</label>
+            <select id="bulk-rounding" class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs font-semibold text-ink">
+              <option value="50">Múltiplos de $50</option>
+              <option value="100">Múltiplos de $100</option>
+              <option value="10">Múltiplos de $10</option>
+              <option value="1">Sin redondeo ($1)</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="bulk-channel" class="block text-xs font-semibold text-stone-700 mb-1">Aplicar sobre</label>
+          <select id="bulk-channel" class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs font-semibold text-ink">
+            <option value="tienda">Precio general (Tienda)</option>
+            <option value="ambos">Precio general + Precio especial Salón</option>
+            <option value="salon">Solo Precio especial Salón</option>
+          </select>
+        </div>
+
+        <p id="bulk-preview-box" class="rounded-xl bg-stone-100 p-3 text-xs text-stone-700"></p>
+
+        <button id="apply-bulk-price-btn" type="submit"
+          class="w-full rounded-xl bg-ink text-white py-3 text-xs font-bold hover:bg-stone-800 transition-colors cursor-pointer">
+          Aplicar Ajuste
+        </button>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ================== MODAL IMPORTACIÓN EXCEL / CSV / ODS ================== -->
+  <dialog id="import-products-modal" class="rounded-3xl border border-line p-0 backdrop:bg-ink/40 shadow-2xl max-w-md w-[92vw] mx-auto">
+    <div class="p-5 sm:p-6 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-line">
+        <div>
+          <h3 class="font-extrabold text-base text-ink">Importar Planilla de Precios</h3>
+          <p class="text-xs text-muted">Compatible con archivos .xlsx, .csv y .ods</p>
+        </div>
+        <button id="cancel-import-btn" type="button" aria-label="Cerrar importador" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
+      </div>
+
+      <div>
+        <label for="import-file-input" class="block text-xs font-semibold text-stone-700 mb-1.5">Seleccionar archivo</label>
+        <input id="import-file-input" type="file" accept=".xlsx,.xls,.csv,.ods"
+          class="w-full rounded-xl bg-stone-50 border border-line p-2.5 text-xs text-stone-700 cursor-pointer" />
+      </div>
+
+      <div id="import-preview-box" class="rounded-xl bg-stone-100 p-3 text-xs text-stone-700">
+        Seleccioná un archivo .xlsx, .csv o .ods para previsualizar cambios.
+      </div>
+
+      <button id="import-confirm-btn" type="button" disabled
+        class="w-full rounded-xl bg-ink disabled:bg-stone-300 text-white py-3 text-xs font-bold hover:bg-stone-800 transition-colors cursor-pointer">
+        Confirmar Importación
+      </button>
+    </div>
+  </dialog>
+
+  <!-- ================== MODAL CONSIGNACIÓN PARA SALONES ================== -->
+  <dialog id="consignment-modal" class="rounded-3xl border border-line p-0 backdrop:bg-ink/40 shadow-2xl max-w-xl w-[95vw] mx-auto">
+    <div class="p-5 sm:p-6 max-h-[90vh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between pb-3 border-b border-line mb-4">
+        <div>
+          <h3 id="consig-modal-title" class="font-extrabold text-base text-ink">Nueva Consignación para Salón</h3>
+          <p class="text-xs text-muted">Cargá lo entregado y al cierre ingresá lo devuelto para liquidar</p>
+        </div>
+        <button id="cancel-consig-btn" type="button" aria-label="Cerrar consignación" class="text-stone-400 hover:text-ink text-lg leading-none font-bold p-1 cursor-pointer">✕</button>
+      </div>
+
+      <form id="consignment-form" class="space-y-3.5">
+        <input type="hidden" id="consig-id" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="consig-salon" class="block text-xs font-semibold text-stone-700 mb-1">Salón / Evento</label>
+            <input id="consig-salon" type="text" required placeholder="Ej: Salón Los Pinos"
+              class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white" />
+          </div>
+          <div>
+            <label for="consig-date" class="block text-xs font-semibold text-stone-700 mb-1">Fecha del evento</label>
+            <input id="consig-date" type="date"
+              class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label for="consig-phone" class="block text-xs font-semibold text-stone-700 mb-1">WhatsApp contacto (opcional)</label>
+            <input id="consig-phone" type="tel" placeholder="Ej: 1166168970"
+              class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white" />
+          </div>
+          <div>
+            <label for="consig-status" class="block text-xs font-semibold text-stone-700 mb-1">Estado</label>
+            <select id="consig-status" class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs font-semibold text-ink">
+              <option value="pendiente">Pendiente</option>
+              <option value="entregado">Entregado (en evento)</option>
+              <option value="liquidado">Liquidado</option>
+              <option value="cancelado">Cancelado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-line space-y-2">
+          <label for="consig-prod-select" class="block text-xs font-semibold text-stone-700">Agregar producto del inventario</label>
+          <div class="flex gap-2">
+            <select id="consig-prod-select" class="flex-1 rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs font-semibold text-ink min-w-0"></select>
+            <button id="consig-add-prod-btn" type="button"
+              class="rounded-xl bg-stone-100 hover:bg-stone-200 px-3.5 py-2 text-xs font-bold text-espresso shrink-0 cursor-pointer">
+              + Sumar
+            </button>
+          </div>
+        </div>
+
+        <div id="consig-items-container" class="rounded-xl bg-stone-50 px-3 divide-y divide-line"></div>
+
+        <p id="consig-totals-preview" class="text-xs text-stone-700 text-right"></p>
+
+        <div>
+          <label for="consig-notes" class="block text-xs font-semibold text-stone-700 mb-1">Notas (opcional)</label>
+          <textarea id="consig-notes" rows="2" placeholder="Observaciones sobre envases o devolución..."
+            class="w-full rounded-xl bg-stone-50 border border-line px-3 py-2 text-xs outline-none focus:bg-white resize-none"></textarea>
+        </div>
+
+        <button id="save-consig-btn" type="submit"
+          class="w-full rounded-xl bg-ink text-white py-3 text-xs font-bold hover:bg-stone-800 transition-colors cursor-pointer">
+          Guardar Consignación
+        </button>
+      </form>
+    </div>
+  </dialog>
+
   <!-- ================== PLANTILLA IMPRIMIBLE (SOLO IMPRESIÓN A4) ================== -->
   <div class="print-only max-w-xl mx-auto p-4 sm:p-6 text-center bg-white">
     <div class="border-4 border-stone-900 p-8 sm:p-10 rounded-3xl">
-      <img src="/logo/logo.png" alt="Almacén Quique" class="w-24 h-24 mx-auto rounded-3xl object-cover mb-4" />
-      <h1 id="print-negocio" class="text-3xl font-black text-stone-900 tracking-tight uppercase">Almacén Quique</h1>
+      <img src="/logo/logo-352.png" width="96" height="96" decoding="async" alt="Despensa Quique" class="w-24 h-24 mx-auto rounded-3xl object-cover mb-4" />
+      <h1 id="print-negocio" class="text-3xl font-black text-stone-900 tracking-tight uppercase">Despensa Quique</h1>
       <p id="print-rubro" class="text-sm font-bold text-stone-600 uppercase tracking-widest mt-1">Bebidas Frías • Picadas • Almacén</p>
       
       <div class="my-8 flex justify-center">
@@ -881,7 +1192,7 @@
           Mirá todos los precios actualizados y armá tu pedido al instante
         </p>
         <p id="print-url" class="text-xs font-mono text-stone-500 pt-2">
-          https://despensa-quique.vercel.app/precios
+          https://despensa-quique.vercel.app/catalogo
         </p>
       </div>
 

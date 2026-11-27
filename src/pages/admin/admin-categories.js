@@ -1,6 +1,7 @@
 import { fetchCategories, saveCategory, deleteCategory } from '../../services/categories.service.js';
 import { saveProduct } from '../../services/products.service.js';
 import { showToast } from '../../components/toast.js';
+import { escapeHtml } from '../../utils/html.js';
 
 let categories = [];
 let allProducts = [];
@@ -47,11 +48,13 @@ function renderCategoriesTable() {
           const count = allProducts.filter(p => 
             p.categoria === cat.nombre || p.categoria?.toLowerCase() === cat.nombre.toLowerCase()
           ).length;
+          const safeId = escapeHtml(cat.id);
+          const safeName = escapeHtml(cat.nombre);
 
           return `
             <tr class="hover:bg-stone-50/60 transition-colors">
               <td class="py-3.5 px-4 font-bold text-sm text-ink">
-                ${cat.nombre}
+                ${safeName}
               </td>
               <td class="py-3.5 px-4 text-center">
                 <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${
@@ -62,14 +65,14 @@ function renderCategoriesTable() {
               </td>
               <td class="py-3.5 px-4 text-right">
                 <div class="flex items-center justify-end gap-1.5">
-                  <button type="button" data-edit-cat-id="${cat.id}" data-cat-name="${cat.nombre}"
-                    title="Editar categoría"
-                    class="btn-edit-cat w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center justify-center transition-colors cursor-pointer">
+                  <button type="button" data-edit-cat-id="${safeId}" data-cat-name="${safeName}"
+                    title="Editar categoría" aria-label="Editar categoría ${safeName}"
+                    class="btn-edit-cat size-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center justify-center transition-colors cursor-pointer">
                     ✎
                   </button>
-                  <button type="button" data-delete-cat-id="${cat.id}" data-cat-name="${cat.nombre}"
-                    title="Eliminar categoría"
-                    class="btn-delete-cat w-8 h-8 rounded-xl bg-stone-100 hover:bg-rose-100 text-stone-700 hover:text-rose-600 font-bold text-xs flex items-center justify-center transition-colors cursor-pointer">
+                  <button type="button" data-delete-cat-id="${safeId}" data-cat-name="${safeName}"
+                    title="Eliminar categoría" aria-label="Eliminar categoría ${safeName}"
+                    class="btn-delete-cat size-10 rounded-xl bg-stone-100 hover:bg-rose-100 text-stone-700 hover:text-rose-600 font-bold text-xs flex items-center justify-center transition-colors cursor-pointer">
                     🗑
                   </button>
                 </div>

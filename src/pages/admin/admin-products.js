@@ -1,19 +1,36 @@
-import * as XLSX from 'xlsx';
-import { fetchProducts, saveProduct, toggleProductAvailability, toggleProductCatalogVisibility, deleteProduct as apiDeleteProduct } from '../../services/products.service.js';
+import {
+  fetchProducts,
+  saveProduct,
+  toggleProductAvailability,
+  toggleProductStoreVisibility,
+  toggleProductConsignment,
+  deleteProduct as apiDeleteProduct
+} from '../../services/products.service.js';
+import { fetchProductsAdminMeta, saveProductAdminMeta } from '../../services/products-admin.service.js';
 import { fetchCategories } from '../../services/categories.service.js';
 import { loadAdminCategories } from './admin-categories.js';
 import { refreshComboProducts } from './admin-offers.js';
+import { refreshConsignmentProducts } from './admin-consignments.js';
 import { sbClient } from '../../supabase.js';
 import { showToast } from '../../components/toast.js';
+import { escapeHtml } from '../../utils/html.js';
+import { applyBulkPercentage, calculateMarginInfo, parseSpreadsheetRowsToProducts } from '../../utils/pricing.js';
 
 let products = [];
+let adminMetaMap = {};
 let categoriesList = [];
 let activeAdminCat = 'Todos';
+let activeStatusFilter = 'todos';
 let adminQuery = '';
 let currentPage = 1;
 let pageSize = 15;
 let sortField = 'nombre';
 let sortDirection = 'asc';
+let pendingImportPlan = null;
+
+export function getLoadedProducts() {
+  return products;
+}
 
 export async function loadProducts() {
   const table = document.getElementById('products-table');
@@ -21,22 +38,25 @@ export async function loadProducts() {
     table.innerHTML = '<div class="p-10 text-center text-xs text-muted">Cargando inventario maestro...</div>';
   }
 
-  const [prodsData, catsData] = await Promise.all([
+  const [prodsData, catsData, metaData] = await Promise.all([
     fetchProducts(),
-    fetchCategories()
+    fetchCategories(),
+    fetchProductsAdminMeta()
   ]);
 
   products = prodsData;
   categoriesList = catsData;
+  adminMetaMap = metaData || {};
 
   renderStats();
   renderCategoriesFilters();
+  renderStatusFilters();
   populateCategorySelect();
   renderProducts();
 
-  // Keep categories tab in sync
   loadAdminCategories(products);
   refreshComboProducts();
+  refreshConsignmentProducts(products);
 }
 
 function renderStats() {
@@ -56,19 +76,58 @@ function renderStats() {
   if (countBadge) countBadge.textContent = `${total} artículos en catálogo`;
 }
 
+function renderStatusFilters() {
+  const box = document.getElementById('admin-status-filters');
+  if (!box) return;
+
+  const filters = [
+    { key: 'todos', label: 'Todos' },
+    { key: 'stock', label: `En stock (${products.filter(p => p.disponible !== false).length})` },
+    { key: 'agotados', label: `Agotados (${products.filter(p => p.disponible === false).length})` },
+    { key: 'ocultos_tienda', label: `Ocultos Tienda (${products.filter(p => p.visible_tienda === false).length})` },
+    { key: 'salones', label: `Salones /eventos (${products.filter(p => p.apto_consignacion === true).length})` }
+  ];
+
+  box.innerHTML = filters.map(f => {
+    const active = f.key === activeStatusFilter;
+    return `
+      <button type="button" data-status-filter="${f.key}"
+        class="shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
+          active
+            ? 'bg-espresso text-white shadow-2xs'
+            : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+        }">
+        ${escapeHtml(f.label)}
+      </button>
+    `;
+  }).join('');
+
+  box.querySelectorAll('[data-status-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeStatusFilter = btn.getAttribute('data-status-filter');
+      currentPage = 1;
+      renderStatusFilters();
+      renderProducts();
+    });
+  });
+}
+
 function renderCategoriesFilters() {
   const catBox = document.getElementById('admin-categories');
   if (!catBox) return;
 
   const names = ['Todos', ...new Set(categoriesList.map(c => c.nombre).filter(Boolean))];
 
-  catBox.innerHTML = names.map(c => `
-    <button type="button" data-cat="${c}" class="admin-cat-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
+  catBox.innerHTML = names.map(c => {
+    const safeCat = escapeHtml(c);
+    return `
+    <button type="button" data-cat="${safeCat}" class="admin-cat-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
       c === activeAdminCat
         ? 'bg-ink text-white shadow-xs'
         : 'bg-white border border-line text-stone-600 hover:bg-stone-100'
-    }">${c}</button>
-  `).join('');
+    }">${safeCat}</button>
+  `;
+  }).join('');
 
   catBox.querySelectorAll('.admin-cat-btn').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -82,11 +141,43 @@ function renderCategoriesFilters() {
 
 function populateCategorySelect() {
   const select = document.getElementById('prod-category');
-  if (!select) return;
+  if (select) {
+    select.innerHTML = categoriesList.map(c => {
+      const safeName = escapeHtml(c.nombre);
+      return `<option value="${safeName}">${safeName}</option>`;
+    }).join('');
+  }
 
-  select.innerHTML = categoriesList.map(c => `
-    <option value="${c.nombre}">${c.nombre}</option>
-  `).join('');
+  const bulkCatSelect = document.getElementById('bulk-scope-cat');
+  if (bulkCatSelect) {
+    const names = ['Todos', ...new Set(categoriesList.map(c => c.nombre).filter(Boolean))];
+    bulkCatSelect.innerHTML = names.map(c => {
+      const safe = escapeHtml(c);
+      return `<option value="${safe}">${c === 'Todos' ? 'Todo el catálogo' : safe}</option>`;
+    }).join('');
+  }
+}
+
+function getFilteredProducts() {
+  return products.filter(p => {
+    const matchesCat = activeAdminCat === 'Todos' || p.categoria === activeAdminCat;
+    if (!matchesCat) return false;
+
+    if (activeStatusFilter === 'stock' && p.disponible === false) return false;
+    if (activeStatusFilter === 'agotados' && p.disponible !== false) return false;
+    if (activeStatusFilter === 'ocultos_tienda' && p.visible_tienda !== false) return false;
+    if (activeStatusFilter === 'salones' && p.apto_consignacion !== true) return false;
+
+    const query = adminQuery.toLowerCase();
+    if (!query) return true;
+    const meta = adminMetaMap[p.id];
+    return (
+      (p.nombre || '').toLowerCase() + ' ' +
+      (p.descripcion || '').toLowerCase() + ' ' +
+      (p.categoria || '').toLowerCase() + ' ' +
+      (meta?.proveedor || '').toLowerCase()
+    ).includes(query);
+  });
 }
 
 function renderProducts() {
@@ -94,19 +185,8 @@ function renderProducts() {
   const paginationContainer = document.getElementById('products-pagination');
   if (!tableContainer) return;
 
-  // 1. Filtrado
-  const filtered = products.filter(p => {
-    const matchesCat = activeAdminCat === 'Todos' || p.categoria === activeAdminCat;
-    const query = adminQuery.toLowerCase();
-    const matchesQuery = (
-      (p.nombre || '').toLowerCase() + ' ' +
-      (p.descripcion || '').toLowerCase() + ' ' +
-      (p.categoria || '').toLowerCase()
-    ).includes(query);
-    return matchesCat && matchesQuery;
-  });
+  const filtered = getFilteredProducts();
 
-  // 2. Ordenamiento (por Nombre A-Z o Precio)
   filtered.sort((a, b) => {
     if (sortField === 'nombre') {
       const comp = (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' });
@@ -124,13 +204,12 @@ function renderProducts() {
       <div class="py-12 px-4 text-center text-xs text-muted space-y-1">
         <p class="text-2xl">📦</p>
         <p class="font-bold text-stone-700 text-sm">No se encontraron productos coincidentes</p>
-        <p>Probá cambiando el filtro de categoría o limpiando la búsqueda.</p>
+        <p>Probá cambiando el filtro o limpiando la búsqueda.</p>
       </div>`;
     if (paginationContainer) paginationContainer.innerHTML = '';
     return;
   }
 
-  // 3. Paginación
   const totalItems = filtered.length;
   const totalPages = Math.ceil(totalItems / pageSize) || 1;
   if (currentPage > totalPages) currentPage = totalPages;
@@ -140,107 +219,181 @@ function renderProducts() {
   const endIndex = Math.min(startIndex + pageSize, totalItems);
   const currentItems = filtered.slice(startIndex, endIndex);
 
-  // Indicadores de ordenamiento visual
   const arrowNombre = sortField === 'nombre' ? (sortDirection === 'asc' ? '▲ A-Z' : '▼ Z-A') : '⇅';
   const arrowPrecio = sortField === 'precio' ? (sortDirection === 'asc' ? '▲ Menor' : '▼ Mayor') : '⇅';
 
-  // 4. Renderizado de Tabla Limpia
+  const desktopRows = currentItems.map(p => {
+    const isAvailable = p.disponible !== false;
+    const isStoreVisible = p.visible_tienda !== false;
+    const isConsignacion = p.apto_consignacion === true;
+    const safeId = escapeHtml(p.id);
+    const safeName = escapeHtml(p.nombre);
+    const safeCat = escapeHtml(p.categoria);
+    const safeDesc = escapeHtml(p.descripcion);
+    const hasEventPrice = p.precio_consignacion != null && Number(p.precio_consignacion) > 0;
+    const meta = adminMetaMap[p.id];
+    const margin = calculateMarginInfo(p.precio, meta?.costo);
+
+    return `
+      <tr class="hover:bg-stone-50/80 transition-colors">
+        <td class="py-3 px-4">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <p class="font-bold text-ink text-sm leading-snug">${safeName}</p>
+              <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-700 border border-stone-200">
+                ${safeCat}
+              </span>
+              ${p.unidad === 'kg' ? '<span class="inline-block px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-200">⚖️ /kg</span>' : ''}
+              ${hasEventPrice ? `<span class="inline-block px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-tan-light text-espresso border border-tan/50">Salón: $${Number(p.precio_consignacion).toLocaleString('es-AR')}</span>` : ''}
+              ${margin ? `<span class="inline-block px-1.5 py-0.5 rounded-md text-[9px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">Margen ${margin.marginPct}%</span>` : ''}
+            </div>
+            ${safeDesc ? `<p class="text-[11px] text-muted line-clamp-1">${safeDesc}</p>` : ''}
+            ${meta?.proveedor ? `<p class="text-[10px] text-muted">Prov: ${escapeHtml(meta.proveedor)}${meta.es_consignacion_proveedor ? ' (Consig. prov.)' : ''}</p>` : ''}
+          </div>
+        </td>
+
+        <td class="py-3 px-3 text-right">
+          <div class="inline-flex items-center gap-1 justify-end">
+            <span class="text-xs font-bold text-stone-400">$</span>
+            <input type="number" step="50" min="0" value="${Number(p.precio) || 0}"
+              data-id="${safeId}" aria-label="Precio de ${safeName}"
+              class="price-input w-20 rounded-xl bg-stone-100 hover:bg-stone-200/60 focus:bg-white border border-stone-200 px-2 py-1.5 text-xs font-black text-ink outline-none focus:border-stone-400 text-right transition-all" />
+            ${p.unidad === 'kg' ? '<span class="text-[10px] font-bold text-stone-500">/kg</span>' : ''}
+          </div>
+        </td>
+
+        <td class="py-3 px-3 text-center">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+            <input type="checkbox" ${isAvailable ? 'checked' : ''} data-id="${safeId}" class="stock-toggle sr-only peer">
+            <div class="w-8 h-4.5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-500 relative"></div>
+            <span class="text-[11px] font-semibold w-14 text-left ${isAvailable ? 'text-emerald-700' : 'text-stone-400'}">
+              ${isAvailable ? 'Stock' : 'Agotado'}
+            </span>
+          </label>
+        </td>
+
+        <td class="py-3 px-3 text-center">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Visible en Tienda General (/catalogo)">
+            <input type="checkbox" ${isStoreVisible ? 'checked' : ''} data-id="${safeId}" class="store-toggle sr-only peer">
+            <div class="w-8 h-4.5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600 relative"></div>
+            <span class="text-[11px] font-semibold w-14 text-left ${isStoreVisible ? 'text-blue-700' : 'text-stone-400'}">
+              ${isStoreVisible ? 'Visible' : 'Oculto'}
+            </span>
+          </label>
+        </td>
+
+        <td class="py-3 px-3 text-center">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Habilitado para Salones / Consignación (/eventos)">
+            <input type="checkbox" ${isConsignacion ? 'checked' : ''} data-id="${safeId}" class="consignacion-toggle sr-only peer">
+            <div class="w-8 h-4.5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-espresso relative"></div>
+            <span class="text-[11px] font-semibold w-14 text-left ${isConsignacion ? 'text-espresso' : 'text-stone-400'}">
+              ${isConsignacion ? 'Sí' : 'No'}
+            </span>
+          </label>
+        </td>
+
+        <td class="py-3 px-4 text-right">
+          <div class="inline-flex items-center gap-1.5">
+            <button type="button" data-edit-id="${safeId}" title="Editar detalles" aria-label="Editar ${safeName}"
+              class="btn-edit size-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center justify-center transition-colors cursor-pointer">
+              ✎
+            </button>
+            <button type="button" data-delete-id="${safeId}" data-name="${safeName}" title="Eliminar del inventario" aria-label="Eliminar ${safeName}"
+              class="btn-delete size-10 rounded-xl bg-stone-100 hover:bg-rose-100 text-stone-700 hover:text-rose-600 font-bold text-xs flex items-center justify-center transition-colors cursor-pointer">
+              🗑
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  const mobileCards = currentItems.map(p => {
+    const isAvailable = p.disponible !== false;
+    const isStoreVisible = p.visible_tienda !== false;
+    const isConsignacion = p.apto_consignacion === true;
+    const safeId = escapeHtml(p.id);
+    const safeName = escapeHtml(p.nombre);
+    const safeCat = escapeHtml(p.categoria);
+    const meta = adminMetaMap[p.id];
+    const margin = calculateMarginInfo(p.precio, meta?.costo);
+
+    return `
+      <div class="p-3.5 space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="font-bold text-sm text-ink leading-snug break-words">${safeName}</p>
+            <div class="flex items-center gap-1.5 flex-wrap mt-1">
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-stone-100 text-stone-700">${safeCat}</span>
+              ${p.unidad === 'kg' ? '<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">⚖️ /kg</span>' : ''}
+              ${margin ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-800">Margen ${margin.marginPct}%</span>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" data-edit-id="${safeId}" aria-label="Editar ${safeName}"
+              class="btn-edit size-10 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center justify-center cursor-pointer">✎</button>
+            <button type="button" data-delete-id="${safeId}" data-name="${safeName}" aria-label="Eliminar ${safeName}"
+              class="btn-delete size-10 rounded-xl bg-stone-100 hover:bg-rose-100 text-stone-700 font-bold text-xs flex items-center justify-center cursor-pointer">🗑</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="inline-flex items-center gap-1">
+            <span class="text-xs font-bold text-stone-400">$</span>
+            <input type="number" step="50" min="0" value="${Number(p.precio) || 0}"
+              data-id="${safeId}" aria-label="Precio de ${safeName}"
+              class="price-input w-24 rounded-xl bg-stone-100 border border-stone-200 px-2.5 py-2 text-xs font-black text-ink text-right" />
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-semibold">
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input type="checkbox" ${isAvailable ? 'checked' : ''} data-id="${safeId}" class="stock-toggle rounded">
+              <span class="${isAvailable ? 'text-emerald-700' : 'text-stone-400'}">Stock</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input type="checkbox" ${isStoreVisible ? 'checked' : ''} data-id="${safeId}" class="store-toggle rounded">
+              <span class="${isStoreVisible ? 'text-blue-700' : 'text-stone-400'}">Tienda</span>
+            </label>
+            <label class="inline-flex items-center gap-1 cursor-pointer">
+              <input type="checkbox" ${isConsignacion ? 'checked' : ''} data-id="${safeId}" class="consignacion-toggle rounded">
+              <span class="${isConsignacion ? 'text-espresso' : 'text-stone-400'}">Salón</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
   tableContainer.innerHTML = `
-    <table class="w-full text-left border-collapse min-w-[620px]">
-      <thead>
-        <tr class="border-b border-line bg-stone-50/70 text-[11px] font-bold text-stone-500 uppercase tracking-wider select-none">
-          <th id="sort-col-nombre" class="py-3 px-4 cursor-pointer hover:bg-stone-100 transition-colors" title="Hacé clic para ordenar por nombre de producto">
-            <div class="flex items-center gap-1.5">
-              <span>Producto</span>
-              <span class="text-[10px] font-bold ${sortField === 'nombre' ? 'text-ink' : 'text-stone-400'}">${arrowNombre}</span>
-            </div>
-          </th>
-          <th id="sort-col-precio" class="py-3 px-3 text-right w-32 cursor-pointer hover:bg-stone-100 transition-colors" title="Hacé clic para ordenar por precio">
-            <div class="flex items-center gap-1.5 justify-end">
-              <span>Precio ($)</span>
-              <span class="text-[10px] font-bold ${sortField === 'precio' ? 'text-ink' : 'text-stone-400'}">${arrowPrecio}</span>
-            </div>
-          </th>
-          <th class="py-3 px-3 text-center w-36">Stock</th>
-          <th class="py-3 px-3 text-center w-36">Visible en Web</th>
-          <th class="py-3 px-4 text-right w-24">Acciones</th>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-line text-xs">
-        ${currentItems.map(p => {
-          const isAvailable = p.disponible !== false;
-          const isPublic = p.mostrar_en_precios !== false;
-
-          return `
-            <tr class="hover:bg-stone-50/80 transition-colors">
-              <!-- Columna: Producto -->
-              <td class="py-3 px-4">
-                <div class="space-y-0.5">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <p class="font-bold text-ink text-sm leading-snug">${p.nombre}</p>
-                    <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-stone-100 text-stone-700 border border-stone-200">
-                      ${p.categoria}
-                    </span>
-                    ${p.unidad === 'kg' ? '<span class="inline-block px-1.5 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-200">⚖️ /kg</span>' : ''}
-                  </div>
-                  ${p.descripcion ? `<p class="text-[11px] text-muted line-clamp-1">${p.descripcion}</p>` : ''}
-                </div>
-              </td>
-
-              <!-- Columna: Precio -->
-              <td class="py-3 px-3 text-right">
-                <div class="inline-flex items-center gap-1 justify-end">
-                  <span class="text-xs font-bold text-stone-400">$</span>
-                  <input type="number" step="50" min="0" value="${p.precio}"
-                    data-id="${p.id}"
-                    class="price-input w-20 rounded-xl bg-stone-100 hover:bg-stone-200/60 focus:bg-white border border-stone-200 px-2 py-1.5 text-xs font-black text-ink outline-none focus:border-stone-400 text-right transition-all" />
-                  ${p.unidad === 'kg' ? '<span class="text-[10px] font-bold text-stone-500">/kg</span>' : ''}
-                </div>
-              </td>
-
-              <!-- Columna: Stock -->
-              <td class="py-3 px-3 text-center">
-                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                  <input type="checkbox" ${isAvailable ? 'checked' : ''} data-id="${p.id}" class="stock-toggle sr-only peer">
-                  <div class="w-8 h-4.5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-500 relative"></div>
-                  <span class="text-[11px] font-semibold w-16 text-left ${isAvailable ? 'text-emerald-700' : 'text-stone-400'}">
-                    ${isAvailable ? 'En stock' : 'Agotado'}
-                  </span>
-                </label>
-              </td>
-
-              <!-- Columna: Visible en Web (/precios) -->
-              <td class="py-3 px-3 text-center">
-                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Publicar o retirar del catálogo público web">
-                  <input type="checkbox" ${isPublic ? 'checked' : ''} data-id="${p.id}" class="catalog-toggle sr-only peer">
-                  <div class="w-8 h-4.5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-blue-600 relative"></div>
-                  <span class="text-[11px] font-semibold w-16 text-left ${isPublic ? 'text-blue-700' : 'text-stone-400'}">
-                    ${isPublic ? 'Visible' : 'Oculto'}
-                  </span>
-                </label>
-              </td>
-
-              <!-- Columna: Acciones -->
-              <td class="py-3 px-4 text-right">
-                <div class="inline-flex items-center gap-1">
-                  <button type="button" data-edit-id="${p.id}" title="Editar detalles"
-                    class="btn-edit w-8 h-8 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 font-bold text-xs flex items-center justify-center transition-colors cursor-pointer">
-                    ✎
-                  </button>
-                  <button type="button" data-delete-id="${p.id}" data-name="${p.nombre}" title="Eliminar del inventario"
-                    class="btn-delete w-8 h-8 rounded-xl bg-stone-100 hover:bg-rose-100 text-stone-700 hover:text-rose-600 font-bold text-xs flex items-center justify-center transition-colors cursor-pointer">
-                    🗑
-                  </button>
-                </div>
-              </td>
-            </tr>
-          `;
-        }).join('')}
-      </tbody>
-    </table>
+    <div class="sm:hidden divide-y divide-line">${mobileCards}</div>
+    <div class="hidden sm:block overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[680px]">
+        <thead>
+          <tr class="border-b border-line bg-stone-50/70 text-[11px] font-bold text-stone-500 uppercase tracking-wider select-none">
+            <th id="sort-col-nombre" class="py-3 px-4 cursor-pointer hover:bg-stone-100 transition-colors" title="Hacé clic para ordenar por nombre de producto">
+              <div class="flex items-center gap-1.5">
+                <span>Producto</span>
+                <span class="text-[10px] font-bold ${sortField === 'nombre' ? 'text-ink' : 'text-stone-400'}">${arrowNombre}</span>
+              </div>
+            </th>
+            <th id="sort-col-precio" class="py-3 px-3 text-right w-32 cursor-pointer hover:bg-stone-100 transition-colors" title="Hacé clic para ordenar por precio">
+              <div class="flex items-center gap-1.5 justify-end">
+                <span>Precio ($)</span>
+                <span class="text-[10px] font-bold ${sortField === 'precio' ? 'text-ink' : 'text-stone-400'}">${arrowPrecio}</span>
+              </div>
+            </th>
+            <th class="py-3 px-3 text-center w-28">Stock</th>
+            <th class="py-3 px-3 text-center w-28">Tienda</th>
+            <th class="py-3 px-3 text-center w-28">Salones</th>
+            <th class="py-3 px-4 text-right w-24">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-line text-xs">
+          ${desktopRows}
+        </tbody>
+      </table>
+    </div>
   `;
 
-  // 4. Renderizado de Controles de Paginación
   if (paginationContainer) {
     paginationContainer.innerHTML = `
       <div class="text-stone-500 font-medium text-xs">
@@ -248,10 +401,9 @@ function renderProducts() {
       </div>
 
       <div class="flex items-center gap-4">
-        <!-- Selector de tamaño de página -->
         <div class="flex items-center gap-1.5 text-xs text-stone-500">
           <span>Por pág:</span>
-          <select id="select-page-size" class="bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs font-semibold text-ink outline-none cursor-pointer">
+          <select id="select-page-size" aria-label="Cantidad de productos por página" class="bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs font-semibold text-ink outline-none cursor-pointer">
             <option value="10" ${pageSize === 10 ? 'selected' : ''}>10</option>
             <option value="15" ${pageSize === 15 ? 'selected' : ''}>15</option>
             <option value="25" ${pageSize === 25 ? 'selected' : ''}>25</option>
@@ -259,7 +411,6 @@ function renderProducts() {
           </select>
         </div>
 
-        <!-- Botones de navegación de página -->
         <div class="inline-flex items-center gap-1">
           <button type="button" id="btn-page-prev" ${currentPage <= 1 ? 'disabled' : ''}
             class="px-2.5 py-1 rounded-lg border border-stone-200 text-xs font-bold transition-colors ${
@@ -282,62 +433,39 @@ function renderProducts() {
       </div>
     `;
 
-    // Eventos de Paginación
-    const btnPrev = document.getElementById('btn-page-prev');
-    const btnNext = document.getElementById('btn-page-next');
-    const selPageSize = document.getElementById('select-page-size');
-
-    if (btnPrev) {
-      btnPrev.addEventListener('click', () => {
-        if (currentPage > 1) {
-          currentPage--;
-          renderProducts();
-        }
-      });
-    }
-
-    if (btnNext) {
-      btnNext.addEventListener('click', () => {
-        if (currentPage < totalPages) {
-          currentPage++;
-          renderProducts();
-        }
-      });
-    }
-
-    if (selPageSize) {
-      selPageSize.addEventListener('change', (e) => {
-        pageSize = parseInt(e.target.value, 10) || 15;
-        currentPage = 1;
+    document.getElementById('btn-page-prev')?.addEventListener('click', () => {
+      if (currentPage > 1) {
+        currentPage--;
         renderProducts();
-      });
-    }
+      }
+    });
+    document.getElementById('btn-page-next')?.addEventListener('click', () => {
+      if (currentPage < totalPages) {
+        currentPage++;
+        renderProducts();
+      }
+    });
+    document.getElementById('select-page-size')?.addEventListener('change', (e) => {
+      pageSize = parseInt(e.target.value, 10) || 15;
+      currentPage = 1;
+      renderProducts();
+    });
   }
 
-  // 5. Enlace de Eventos de Ordenamiento
   tableContainer.querySelector('#sort-col-nombre')?.addEventListener('click', () => {
-    if (sortField === 'nombre') {
-      sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
-    } else {
-      sortField = 'nombre';
-      sortDirection = 'asc';
-    }
+    if (sortField === 'nombre') sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+    else { sortField = 'nombre'; sortDirection = 'asc'; }
     currentPage = 1;
     renderProducts();
   });
 
   tableContainer.querySelector('#sort-col-precio')?.addEventListener('click', () => {
-    if (sortField === 'precio') {
-      sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
-    } else {
-      sortField = 'precio';
-      sortDirection = 'asc';
-    }
+    if (sortField === 'precio') sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+    else { sortField = 'precio'; sortDirection = 'asc'; }
     currentPage = 1;
     renderProducts();
   });
 
-  // 6. Enlace de Eventos de la Tabla
   tableContainer.querySelectorAll('.price-input').forEach(input => {
     input.addEventListener('change', async (e) => {
       const id = e.target.getAttribute('data-id');
@@ -353,6 +481,7 @@ function renderProducts() {
         const prod = products.find(x => x.id === id);
         if (prod) prod.precio = val;
         showToast(`Precio actualizado: $${val.toLocaleString('es-AR')}`);
+        renderProducts();
       }
     });
   });
@@ -369,33 +498,60 @@ function renderProducts() {
         const prod = products.find(x => x.id === id);
         if (prod) prod.disponible = isAvailable;
         renderStats();
+        renderStatusFilters();
         renderProducts();
         showToast(isAvailable ? 'Marcado como En Stock' : 'Marcado como Agotado');
       }
     });
   });
 
-  tableContainer.querySelectorAll('.catalog-toggle').forEach(chk => {
+  tableContainer.querySelectorAll('.store-toggle').forEach(chk => {
     chk.addEventListener('change', async (e) => {
       const id = e.target.getAttribute('data-id');
       const isPublic = e.target.checked;
-      const res = await toggleProductCatalogVisibility(id, isPublic);
+      const res = await toggleProductStoreVisibility(id, isPublic);
       if (!res.success) {
-        showToast('Error al actualizar visibilidad web', true);
+        showToast(
+          res.legacySchemaFallback
+            ? 'Ejecutá la migración SQL de canales para usar visibilidad de Tienda'
+            : 'Error al actualizar visibilidad en Tienda',
+          true
+        );
         renderProducts();
       } else {
         const prod = products.find(x => x.id === id);
-        if (prod) prod.mostrar_en_precios = isPublic;
+        if (prod) prod.visible_tienda = isPublic;
+        renderStatusFilters();
         renderProducts();
-        showToast(isPublic ? 'Visible en catálogo web (/precios)' : 'Oculto de la web pública');
+        showToast(isPublic ? 'Visible en Tienda (/catalogo)' : 'Oculto de Tienda (/catalogo)');
+      }
+    });
+  });
+
+  tableContainer.querySelectorAll('.consignacion-toggle').forEach(chk => {
+    chk.addEventListener('change', async (e) => {
+      const id = e.target.getAttribute('data-id');
+      const isConsignacion = e.target.checked;
+      const res = await toggleProductConsignment(id, isConsignacion);
+      if (!res.success) {
+        showToast('Error al actualizar canal Salones', true);
+        renderProducts();
+      } else {
+        const prod = products.find(x => x.id === id);
+        if (prod) {
+          prod.apto_consignacion = isConsignacion;
+          prod.mostrar_en_precios = isConsignacion;
+        }
+        renderStatusFilters();
+        renderProducts();
+        showToast(isConsignacion ? 'Habilitado en Salones (/eventos)' : 'Retirado de Salones (/eventos)');
       }
     });
   });
 
   tableContainer.querySelectorAll('.btn-edit').forEach(btn => {
     btn.addEventListener('click', () => {
-      const id = btn.getAttribute('data-edit-id');
-      openEditModal(id);
+      openEditModal(btn.getAttribute('data-edit-id'));
     });
   });
 
@@ -412,12 +568,29 @@ function renderProducts() {
         products = products.filter(p => p.id !== id);
         renderStats();
         renderCategoriesFilters();
+        renderStatusFilters();
         renderProducts();
         loadAdminCategories(products);
+        refreshConsignmentProducts(products);
         showToast(`"${name}" eliminado`);
       }
     });
   });
+}
+
+function updateModalMarginPreview() {
+  const price = Number(document.getElementById('prod-price')?.value || 0);
+  const cost = Number(document.getElementById('prod-cost')?.value || 0);
+  const box = document.getElementById('prod-margin-preview');
+  if (!box) return;
+
+  const info = calculateMarginInfo(price, cost);
+  if (!info) {
+    box.classList.add('hidden');
+    return;
+  }
+  box.textContent = `Ganancia unitaria: $${info.profit.toLocaleString('es-AR')} (${info.marginPct}% margen)`;
+  box.classList.remove('hidden');
 }
 
 function openEditModal(id) {
@@ -437,16 +610,25 @@ function openEditModal(id) {
   document.getElementById('prod-desc').value = p.descripcion || '';
   document.getElementById('prod-available').checked = p.disponible !== false;
   const catChk = document.getElementById('prod-catalog');
-  if (catChk) catChk.checked = p.mostrar_en_precios !== false;
+  if (catChk) catChk.checked = p.visible_tienda !== false;
+  const consigChk = document.getElementById('prod-consignacion');
+  if (consigChk) consigChk.checked = p.apto_consignacion === true;
+  const consigPrice = document.getElementById('prod-consignacion-price');
+  if (consigPrice) consigPrice.value = p.precio_consignacion || '';
+
+  const meta = adminMetaMap[p.id] || {};
+  const costEl = document.getElementById('prod-cost');
+  if (costEl) costEl.value = meta.costo || '';
+  const supEl = document.getElementById('prod-supplier');
+  if (supEl) supEl.value = meta.proveedor || '';
+  const supConsigEl = document.getElementById('prod-consignacion-supplier');
+  if (supConsigEl) supConsigEl.checked = Boolean(meta.es_consignacion_proveedor);
+  updateModalMarginPreview();
 
   modal.showModal();
 }
 
-/**
- * Exporta el inventario filtrado o completo a formato Excel (.xlsx) o CSV (.csv).
- * @param {'xlsx' | 'csv'} format
- */
-export function exportProducts(format = 'xlsx') {
+export async function exportProducts(format = 'xlsx') {
   if (!products || products.length === 0) {
     showToast('No hay productos para exportar', true);
     return;
@@ -461,7 +643,16 @@ export function exportProducts(format = 'xlsx') {
     return;
   }
 
-  // Ordenar la exportación con el mismo criterio activo
+  let XLSX;
+  try {
+    const mod = await import('xlsx');
+    XLSX = mod.default || mod;
+  } catch (err) {
+    console.error('Error loading xlsx:', err);
+    showToast('No se pudo cargar el exportador de Excel', true);
+    return;
+  }
+
   exportList.sort((a, b) => {
     if (sortField === 'nombre') {
       const comp = (a.nombre || '').localeCompare(b.nombre || '', 'es', { sensitivity: 'base' });
@@ -474,16 +665,23 @@ export function exportProducts(format = 'xlsx') {
     return 0;
   });
 
-  // Mapeo limpio y tipado para la planilla
-  const data = exportList.map(p => ({
-    'Código': p.id || '',
-    'Producto': p.nombre || '',
-    'Categoría': p.categoria || '',
-    'Precio ($)': Number(p.precio) || 0,
-    'Stock': p.disponible !== false ? 'En Stock' : 'Agotado',
-    'Visible en Web (/precios)': p.mostrar_en_precios !== false ? 'Visible' : 'Oculto',
-    'Descripción': p.descripcion || ''
-  }));
+  const data = exportList.map(p => {
+    const meta = adminMetaMap[p.id];
+    return {
+      'Código': p.id || '',
+      'Producto': p.nombre || '',
+      'Categoría': p.categoria || '',
+      'Unidad': p.unidad === 'kg' ? 'kg' : 'c/u',
+      'Precio ($)': Number(p.precio) || 0,
+      'Costo ($)': meta?.costo || '',
+      'Proveedor': meta?.proveedor || '',
+      'Stock': p.disponible !== false ? 'En Stock' : 'Agotado',
+      'Visible en Tienda (/catalogo)': p.visible_tienda !== false ? 'Visible' : 'Oculto',
+      'Apto Salones (/eventos)': p.apto_consignacion ? 'Sí' : 'No',
+      'Precio Salón ($)': p.precio_consignacion || '',
+      'Descripción': p.descripcion || ''
+    };
+  });
 
   const worksheet = XLSX.utils.json_to_sheet(data);
   const workbook = XLSX.utils.book_new();
@@ -501,6 +699,37 @@ export function exportProducts(format = 'xlsx') {
   }
 }
 
+function updateBulkPricePreview() {
+  const scopeCat = document.getElementById('bulk-scope-cat')?.value || 'Todos';
+  const channel = document.getElementById('bulk-channel')?.value || 'tienda';
+  const pct = parseFloat(document.getElementById('bulk-pct-input')?.value || '0');
+  const rounding = parseInt(document.getElementById('bulk-rounding')?.value || '50', 10);
+  const previewBox = document.getElementById('bulk-preview-box');
+  if (!previewBox) return;
+
+  const targets = products.filter(p => {
+    const matchCat = scopeCat === 'Todos' || p.categoria === scopeCat;
+    if (!matchCat) return false;
+    if (channel === 'salon') return p.apto_consignacion === true && Number(p.precio_consignacion) > 0;
+    return true;
+  });
+
+  if (!targets.length || !pct) {
+    previewBox.textContent = targets.length
+      ? `${targets.length} producto(s) seleccionados. Ingresá un porcentaje distinto de 0.`
+      : 'No hay productos alcanzados con esos filtros.';
+    return;
+  }
+
+  const sample = targets.slice(0, 3).map(p => {
+    const base = channel === 'salon' ? Number(p.precio_consignacion) : Number(p.precio);
+    const next = applyBulkPercentage(base, pct, rounding);
+    return `${escapeHtml(p.nombre)}: $${base.toLocaleString('es-AR')} → $${next.toLocaleString('es-AR')}`;
+  }).join(' · ');
+
+  previewBox.innerHTML = `<strong>${targets.length} producto(s)</strong> se actualizarán. Ej: ${sample}`;
+}
+
 export function initAdminProducts() {
   const adminSearch = document.getElementById('admin-search');
   if (adminSearch) {
@@ -511,21 +740,17 @@ export function initAdminProducts() {
     });
   }
 
-  const exportXlsxBtn = document.getElementById('export-products-xlsx-btn');
-  if (exportXlsxBtn) {
-    exportXlsxBtn.addEventListener('click', () => exportProducts('xlsx'));
-  }
-
-  const exportCsvBtn = document.getElementById('export-products-csv-btn');
-  if (exportCsvBtn) {
-    exportCsvBtn.addEventListener('click', () => exportProducts('csv'));
-  }
+  document.getElementById('export-products-xlsx-btn')?.addEventListener('click', () => exportProducts('xlsx'));
+  document.getElementById('export-products-csv-btn')?.addEventListener('click', () => exportProducts('csv'));
 
   const modal = document.getElementById('product-modal');
   const addProdBtn = document.getElementById('add-product-btn');
   const cancelModalBtn = document.getElementById('cancel-modal-btn');
   const prodForm = document.getElementById('product-form');
   const btnQuickCat = document.getElementById('btn-quick-new-cat');
+
+  document.getElementById('prod-price')?.addEventListener('input', updateModalMarginPreview);
+  document.getElementById('prod-cost')?.addEventListener('input', updateModalMarginPreview);
 
   if (btnQuickCat) {
     btnQuickCat.addEventListener('click', () => {
@@ -557,13 +782,22 @@ export function initAdminProducts() {
       document.getElementById('prod-available').checked = true;
       const catChk = document.getElementById('prod-catalog');
       if (catChk) catChk.checked = true;
+      const consigChk = document.getElementById('prod-consignacion');
+      if (consigChk) consigChk.checked = false;
+      const consigPrice = document.getElementById('prod-consignacion-price');
+      if (consigPrice) consigPrice.value = '';
+      const costEl = document.getElementById('prod-cost');
+      if (costEl) costEl.value = '';
+      const supEl = document.getElementById('prod-supplier');
+      if (supEl) supEl.value = '';
+      const supConsigEl = document.getElementById('prod-consignacion-supplier');
+      if (supConsigEl) supConsigEl.checked = false;
+      updateModalMarginPreview();
       modal.showModal();
     });
   }
 
-  if (cancelModalBtn && modal) {
-    cancelModalBtn.addEventListener('click', () => modal.close());
-  }
+  cancelModalBtn?.addEventListener('click', () => modal?.close());
 
   if (prodForm) {
     prodForm.addEventListener('submit', async (e) => {
@@ -575,10 +809,16 @@ export function initAdminProducts() {
       const unit = document.getElementById('prod-unit')?.value || 'c/u';
       const desc = document.getElementById('prod-desc').value.trim();
       const available = document.getElementById('prod-available').checked;
-      const inCatalog = document.getElementById('prod-catalog').checked;
+      const visibleTienda = document.getElementById('prod-catalog').checked;
+      const aptoConsignacion = document.getElementById('prod-consignacion')?.checked || false;
+      const consigPriceRaw = document.getElementById('prod-consignacion-price')?.value;
+      const precioConsignacion = consigPriceRaw && Number(consigPriceRaw) > 0 ? parseFloat(consigPriceRaw) : null;
 
-      // 1. Validación de Duplicados (Punto 1 del requerimiento)
-      const isDuplicate = products.some(p => 
+      const costRaw = document.getElementById('prod-cost')?.value;
+      const proveedor = document.getElementById('prod-supplier')?.value.trim() || '';
+      const esConsigSup = document.getElementById('prod-consignacion-supplier')?.checked || false;
+
+      const isDuplicate = products.some(p =>
         p.id !== idInput && p.nombre.trim().toLowerCase() === name.toLowerCase()
       );
       if (isDuplicate) {
@@ -598,21 +838,167 @@ export function initAdminProducts() {
         precio: price,
         descripcion: desc,
         disponible: available,
-        mostrar_en_precios: inCatalog,
+        visible_tienda: visibleTienda,
+        apto_consignacion: aptoConsignacion,
+        mostrar_en_precios: aptoConsignacion,
+        precio_consignacion: precioConsignacion,
         unidad: unit
       };
 
       const res = await saveProduct(payload);
+      await saveProductAdminMeta(prodId, {
+        costo: costRaw ? parseFloat(costRaw) : null,
+        proveedor,
+        es_consignacion_proveedor: esConsigSup
+      });
+
       saveBtn.disabled = false;
       saveBtn.textContent = 'Guardar';
 
       if (!res.success) {
         showToast('Error al guardar el producto', true);
       } else {
-        if (modal) modal.close();
+        modal?.close();
         showToast(idInput ? 'Producto actualizado' : 'Producto creado con éxito');
         loadProducts();
       }
     });
   }
+
+  // Bulk Price Modal
+  const bulkModal = document.getElementById('bulk-price-modal');
+  const bulkForm = document.getElementById('bulk-price-form');
+  document.getElementById('btn-open-bulk-price')?.addEventListener('click', () => {
+    populateCategorySelect();
+    updateBulkPricePreview();
+    bulkModal?.showModal();
+  });
+  document.getElementById('cancel-bulk-price-btn')?.addEventListener('click', () => bulkModal?.close());
+  ['bulk-scope-cat', 'bulk-channel', 'bulk-pct-input', 'bulk-rounding'].forEach(id => {
+    document.getElementById(id)?.addEventListener('input', updateBulkPricePreview);
+    document.getElementById(id)?.addEventListener('change', updateBulkPricePreview);
+  });
+
+  if (bulkForm && bulkModal) {
+    bulkForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const scopeCat = document.getElementById('bulk-scope-cat').value;
+      const channel = document.getElementById('bulk-channel').value;
+      const pct = parseFloat(document.getElementById('bulk-pct-input').value);
+      const rounding = parseInt(document.getElementById('bulk-rounding').value, 10) || 50;
+
+      if (!pct || Number.isNaN(pct)) {
+        showToast('Ingresá un porcentaje válido', true);
+        return;
+      }
+
+      const targets = products.filter(p => scopeCat === 'Todos' || p.categoria === scopeCat);
+      if (!targets.length) {
+        showToast('No hay productos en esa selección', true);
+        return;
+      }
+
+      const applyBtn = document.getElementById('apply-bulk-price-btn');
+      applyBtn.disabled = true;
+      applyBtn.textContent = 'Actualizando...';
+
+      let updatedCount = 0;
+      for (const p of targets) {
+        const nextProd = { ...p };
+        let touched = false;
+
+        if (channel === 'tienda' || channel === 'ambos') {
+          nextProd.precio = applyBulkPercentage(p.precio, pct, rounding);
+          touched = true;
+        }
+        if ((channel === 'salon' || channel === 'ambos') && p.apto_consignacion && Number(p.precio_consignacion) > 0) {
+          nextProd.precio_consignacion = applyBulkPercentage(p.precio_consignacion, pct, rounding);
+          touched = true;
+        }
+
+        if (touched) {
+          const res = await saveProduct(nextProd);
+          if (res.success) updatedCount++;
+        }
+      }
+
+      applyBtn.disabled = false;
+      applyBtn.textContent = 'Aplicar Ajuste';
+      bulkModal.close();
+      showToast(`${updatedCount} producto(s) actualizados (${pct > 0 ? '+' : ''}${pct}%)`);
+      loadProducts();
+    });
+  }
+
+  // Import Excel / CSV / ODS Modal
+  const importModal = document.getElementById('import-products-modal');
+  const importFileInput = document.getElementById('import-file-input');
+  const importPreview = document.getElementById('import-preview-box');
+  const importConfirmBtn = document.getElementById('import-confirm-btn');
+
+  document.getElementById('btn-open-import-xlsx')?.addEventListener('click', () => {
+    pendingImportPlan = null;
+    if (importFileInput) importFileInput.value = '';
+    if (importPreview) importPreview.textContent = 'Seleccioná un archivo .xlsx, .csv o .ods para previsualizar cambios.';
+    if (importConfirmBtn) importConfirmBtn.disabled = true;
+    importModal?.showModal();
+  });
+
+  document.getElementById('cancel-import-btn')?.addEventListener('click', () => importModal?.close());
+
+  importFileInput?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !importPreview || !importConfirmBtn) return;
+
+    importPreview.textContent = 'Leyendo planilla...';
+    importConfirmBtn.disabled = true;
+
+    try {
+      const mod = await import('xlsx');
+      const XLSX = mod.default || mod;
+      const buffer = await file.arrayBuffer();
+      const workbook = XLSX.read(buffer, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+      pendingImportPlan = parseSpreadsheetRowsToProducts(rows, products);
+      const { toCreate, toUpdate, skipped } = pendingImportPlan;
+      const totalValid = toCreate.length + toUpdate.length;
+
+      if (!totalValid) {
+        importPreview.textContent = 'No encontramos filas válidas con Producto y Precio.';
+        return;
+      }
+
+      importPreview.innerHTML = `
+        <p class="font-bold text-espresso">Listo para importar: ${toUpdate.length} actualización(es) y ${toCreate.length} producto(s) nuevo(s).</p>
+        <p class="text-[11px] text-muted mt-1">Filas omitidas (encabezados o sin precio): ${skipped.length}</p>
+      `;
+      importConfirmBtn.disabled = false;
+    } catch (err) {
+      console.error('Import error:', err);
+      importPreview.textContent = 'No se pudo leer el archivo. Verificá que sea Excel (.xlsx), CSV o ODS válido.';
+    }
+  });
+
+  importConfirmBtn?.addEventListener('click', async () => {
+    if (!pendingImportPlan) return;
+    const allItems = [...pendingImportPlan.toUpdate, ...pendingImportPlan.toCreate];
+    if (!allItems.length) return;
+
+    importConfirmBtn.disabled = true;
+    importConfirmBtn.textContent = 'Importando...';
+
+    let okCount = 0;
+    for (const item of allItems) {
+      const res = await saveProduct(item);
+      if (res.success) okCount++;
+    }
+
+    importConfirmBtn.disabled = false;
+    importConfirmBtn.textContent = 'Confirmar Importación';
+    importModal?.close();
+    showToast(`Importación completada: ${okCount} producto(s) guardados`);
+    loadProducts();
+  });
 }

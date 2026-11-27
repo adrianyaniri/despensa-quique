@@ -100,13 +100,15 @@ export function initAdminAuth({ onLogin, onLogout }) {
   if (forgotForm) {
     forgotForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const email = document.getElementById('forgot-email').value.trim();
-      const errorBox = document.getElementById('forgot-error');
-      const successBox = document.getElementById('forgot-success');
+      const email = document.getElementById('forgot-email')?.value.trim();
+      const msgBox = document.getElementById('forgot-msg');
       const btn = document.getElementById('forgot-btn');
+      if (!email || !btn) return;
 
-      errorBox.classList.add('hidden');
-      successBox.classList.add('hidden');
+      if (msgBox) {
+        msgBox.classList.add('hidden');
+        msgBox.textContent = '';
+      }
       btn.disabled = true;
       btn.textContent = 'Enviando enlace...';
 
@@ -115,12 +117,14 @@ export function initAdminAuth({ onLogin, onLogout }) {
       btn.disabled = false;
       btn.textContent = 'Enviar enlace de recuperación';
 
-      if (error) {
-        errorBox.textContent = 'Error: ' + error.message;
-        errorBox.classList.remove('hidden');
-      } else {
-        successBox.textContent = 'Te enviamos un correo con las instrucciones para restablecer tu contraseña. Revisá tu bandeja de entrada o spam.';
-        successBox.classList.remove('hidden');
+      if (msgBox) {
+        if (error) {
+          msgBox.className = 'text-xs p-2.5 rounded-xl bg-red-50 text-red-700 border border-red-200';
+          msgBox.textContent = 'Error: ' + error.message;
+        } else {
+          msgBox.className = 'text-xs p-2.5 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200';
+          msgBox.textContent = 'Te enviamos un correo con las instrucciones para restablecer tu contraseña. Revisá tu bandeja de entrada o spam.';
+        }
       }
     });
   }
@@ -131,28 +135,36 @@ export function initAdminAuth({ onLogin, onLogout }) {
   if (recoveryForm && recoveryModal) {
     recoveryForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const newPwd = document.getElementById('recovery-new-password').value;
-      const confirmPwd = document.getElementById('recovery-confirm-password').value;
+      const newPwd = document.getElementById('recovery-password-input')?.value || '';
+      const confirmPwd = document.getElementById('recovery-confirm-password-input')?.value || '';
       const errorBox = document.getElementById('recovery-pwd-error');
-      const btn = document.getElementById('recovery-pwd-btn');
+      const btn = document.getElementById('save-recovery-pwd-btn');
 
-      if (newPwd !== confirmPwd) {
-        errorBox.textContent = 'Las contraseñas no coinciden.';
-        errorBox.classList.remove('hidden');
+      if (confirmPwd && newPwd !== confirmPwd) {
+        if (errorBox) {
+          errorBox.textContent = 'Las contraseñas no coinciden.';
+          errorBox.classList.remove('hidden');
+        }
         return;
       }
 
-      errorBox.classList.add('hidden');
-      btn.disabled = true;
-      btn.textContent = 'Actualizando...';
+      errorBox?.classList.add('hidden');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Actualizando...';
+      }
 
       const { error } = await sbClient.auth.updateUser({ password: newPwd });
-      btn.disabled = false;
-      btn.textContent = 'Guardar nueva contraseña';
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Guardar y Entrar';
+      }
 
       if (error) {
-        errorBox.textContent = 'Error: ' + error.message;
-        errorBox.classList.remove('hidden');
+        if (errorBox) {
+          errorBox.textContent = 'Error: ' + error.message;
+          errorBox.classList.remove('hidden');
+        }
       } else {
         recoveryModal.close();
         showToast('Contraseña restablecida con éxito');
@@ -177,28 +189,36 @@ export function initAdminAuth({ onLogin, onLogout }) {
   if (changePwdForm && changePwdModal) {
     changePwdForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const newPwd = document.getElementById('new-password').value;
-      const confirmPwd = document.getElementById('confirm-password').value;
+      const newPwd = document.getElementById('new-password-input')?.value || '';
+      const confirmPwd = document.getElementById('confirm-password-input')?.value || '';
       const errorBox = document.getElementById('change-pwd-error');
       const btn = document.getElementById('save-pwd-btn');
 
       if (newPwd !== confirmPwd) {
-        errorBox.textContent = 'Las contraseñas no coinciden.';
-        errorBox.classList.remove('hidden');
+        if (errorBox) {
+          errorBox.textContent = 'Las contraseñas no coinciden.';
+          errorBox.classList.remove('hidden');
+        }
         return;
       }
 
-      errorBox.classList.add('hidden');
-      btn.disabled = true;
-      btn.textContent = 'Actualizando...';
+      errorBox?.classList.add('hidden');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Actualizando...';
+      }
 
       const { error } = await sbClient.auth.updateUser({ password: newPwd });
-      btn.disabled = false;
-      btn.textContent = 'Actualizar Contraseña';
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Actualizar Contraseña';
+      }
 
       if (error) {
-        errorBox.textContent = 'Error al actualizar: ' + error.message;
-        errorBox.classList.remove('hidden');
+        if (errorBox) {
+          errorBox.textContent = 'Error al actualizar: ' + error.message;
+          errorBox.classList.remove('hidden');
+        }
       } else {
         changePwdModal.close();
         showToast('Contraseña modificada correctamente');

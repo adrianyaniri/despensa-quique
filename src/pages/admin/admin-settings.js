@@ -4,38 +4,38 @@ import { showToast } from '../../components/toast.js';
 export const TONE_PRESETS = {
   barrio: {
     name: 'De Barrio y Amiguero',
-    consulta: '¡Buenas! ¿Cómo andan? Les quería hacer una consultita sobre los productos del almacén. ¡Muchas gracias!',
-    saludo: '¡Hola Quique! ¿Cómo andás? Te paso el pedido para cuando puedas:',
-    pie: 'Avisame cuánto demora y el total con el envío. ¡Muchas gracias!',
-    autoReply: '¡Hola! 👋 ¡Qué hacés! Gracias por escribir a Almacén Quique. Ya leímos tu mensaje y en un toque te contestamos para prepararte el pedido o responderte la consulta. ¡Aguantanos unos minutitos!'
+    consulta: '¡Buenas! ¿Cómo andan? Quería hacer una consulta sobre los productos de Despensa Quique. ¡Muchas gracias!',
+    saludo: '¡Hola Despensa Quique! ¿Cómo andás? Te paso mi pedido:',
+    pie: 'Avisame cuando lo tengan listo así paso a buscarlo. ¡Muchas gracias!',
+    autoReply: '¡Hola! 👋 ¡Qué hacés! Gracias por escribir a Despensa Quique. Ya leímos tu mensaje y en un toque te contestamos para prepararte el pedido o responderte la consulta. ¡Aguantanos unos minutitos!'
   },
   agil: {
     name: 'Ágil y Directo',
-    consulta: 'Hola Almacén Quique, quería consultar disponibilidad de unos productos.',
-    saludo: 'Hola Almacén Quique. Les comparto el pedido armado desde el catálogo:',
-    pie: 'Por favor confirmame stock, método de pago y tiempo de entrega. Saludos.',
-    autoReply: '¡Hola! 🛵 Gracias por comunicarte con Almacén Quique. Recibimos tu pedido/consulta. En breve te confirmamos stock y demora de entrega. ¡Ya te atendemos!'
+    consulta: 'Hola Despensa Quique, quería consultar disponibilidad de unos productos.',
+    saludo: 'Hola Despensa Quique, te dejo mi pedido:',
+    pie: 'Avisame cuando esté listo para pasar. ¡Gracias!',
+    autoReply: '¡Hola! Gracias por escribir a Despensa Quique. Recibimos tu mensaje y en breve te confirmamos disponibilidad para que pases a retirar.'
   },
   profesional: {
     name: 'Profesional y Cordial',
-    consulta: 'Estimados, buenas tardes. Me comunico desde su catálogo web para hacerles una consulta. Muchas gracias.',
-    saludo: 'Estimados, les comparto el detalle de mi pedido realizado en la web:',
-    pie: 'Quedo a la espera de su confirmación para coordinar el pago y la entrega. Atentamente.',
-    autoReply: '¡Buenas tardes! Gracias por comunicarse con Almacén Quique. Hemos recibido su mensaje. En breve un asesor se pondrá en contacto con usted para asistirlo. ¡Que tenga un excelente día!'
+    consulta: 'Hola, buenas tardes. Me comunico desde el catálogo web de Despensa Quique para hacer una consulta. Muchas gracias.',
+    saludo: 'Hola Despensa Quique, les comparto el detalle de mi pedido:',
+    pie: 'Quedo a la espera de la confirmación para pasar a retirarlo. Muchas gracias.',
+    autoReply: '¡Hola! Gracias por comunicarse con Despensa Quique. Recibimos su mensaje y en breve le confirmaremos disponibilidad para coordinar el retiro. ¡Que tenga un excelente día!'
   },
   previa: {
     name: 'Previas y Picadas',
-    consulta: '¡Hola gente! ¿Cómo va? Quería consultarles por las bebidas y promos del almacén.',
-    saludo: '¡Buenas! Acá sale el pedido para la previa / picada 🍻:',
-    pie: '¡Que las birras salgan bien frías por favor! Avisame el total para transferir.',
-    autoReply: '¡Esaaa! 🍻 Gracias por escribir a Almacén Quique. Las bebidas ya están en la heladera esperándote 😉. Danos 5 minutos y te confirmamos el pedido para que salga volando.'
+    consulta: '¡Hola gente de Despensa Quique! Quería consultar por bebidas y promos disponibles.',
+    saludo: '¡Buenas Despensa Quique! Te dejo el pedido para la previa / picada 🍻:',
+    pie: '¡Si salen bien frías mejor! Avisame cuando pueda pasar a buscarlo.',
+    autoReply: '¡Esaaa! 🍻 Gracias por escribir a Despensa Quique. Las bebidas ya están en la heladera esperándote 😉. Danos unos minutos y te confirmamos para que pases a buscarlas.'
   },
   moderno: {
     name: 'Moderno y Conciso',
-    consulta: 'Hola Almacén Quique, me comunico desde la web para realizar una consulta.',
-    saludo: 'Pedido web - Almacén Quique 🛒:',
-    pie: 'Aguardamos confirmación de total y tiempo estimado. ¡Muchas gracias!',
-    autoReply: '¡Hola! 🛒 Gracias por tu contacto con Almacén Quique. Tu solicitud ingresó a nuestra cola de atención. Te responderemos en el orden de llegada. ¡Muchas gracias por tu paciencia!'
+    consulta: 'Hola Despensa Quique, te escribo desde la web para hacer una consulta.',
+    saludo: 'Pedido web — Despensa Quique:',
+    pie: 'Aguardo confirmación para pasar a retirar. ¡Gracias!',
+    autoReply: '¡Hola! Gracias por escribir a Despensa Quique. Recibimos tu pedido y te respondemos a la brevedad para confirmar disponibilidad y retiro.'
   }
 };
 
@@ -59,6 +59,10 @@ export function initAdminSettings(onSettingsSaved) {
       document.getElementById('setting-wa-consulta').value = s.mensaje_consulta || '';
       document.getElementById('setting-wa-saludo').value = s.mensaje_pedido_saludo || '';
       document.getElementById('setting-wa-pie').value = s.mensaje_pedido_pie || '';
+      const modeSelect = document.getElementById('setting-store-mode');
+      if (modeSelect) modeSelect.value = s.store_status_mode || 'auto';
+      const noticeInput = document.getElementById('setting-store-notice');
+      if (noticeInput) noticeInput.value = s.store_notice || '';
       if (suggestedAutoReplyText) suggestedAutoReplyText.textContent = s.auto_reply || TONE_PRESETS.barrio.autoReply;
       if (tonePresetSelect) tonePresetSelect.value = 'custom';
       settingsModal.showModal();
@@ -105,6 +109,8 @@ export function initAdminSettings(onSettingsSaved) {
         mensaje_consulta: document.getElementById('setting-wa-consulta').value.trim(),
         mensaje_pedido_saludo: document.getElementById('setting-wa-saludo').value.trim(),
         mensaje_pedido_pie: document.getElementById('setting-wa-pie').value.trim(),
+        store_status_mode: document.getElementById('setting-store-mode')?.value || 'auto',
+        store_notice: document.getElementById('setting-store-notice')?.value.trim() || '',
         auto_reply: suggestedAutoReplyText ? suggestedAutoReplyText.textContent.trim() : ''
       };
 

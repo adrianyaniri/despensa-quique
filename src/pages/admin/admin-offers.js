@@ -1,6 +1,7 @@
-import { fetchOffers, saveOffer as apiSaveOffer, toggleOfferActive, deleteOffer as apiDeleteOffer } from '../../services/offers.service.js';
+import { fetchOffers, saveOffer as apiSaveOffer, toggleOfferActive, deleteOffer as apiDeleteOffer, normalizeOfferVisibility } from '../../services/offers.service.js';
 import { fetchProducts } from '../../services/products.service.js';
 import { showToast } from '../../components/toast.js';
+import { escapeHtml } from '../../utils/html.js';
 
 let ofertas = [];
 let availableProducts = [];
@@ -40,9 +41,17 @@ function renderOfertas() {
 
   const now = new Date();
 
+  const visibilityBadgeMap = {
+    ambas: { label: 'En /ofertas y /catalogo', cls: 'bg-blue-50 text-blue-700 border border-blue-200' },
+    ofertas: { label: 'Solo /ofertas', cls: 'bg-amber-50 text-amber-800 border border-amber-200' },
+    catalogo: { label: 'Solo /catalogo', cls: 'bg-tan-light text-espresso border border-tan/50' }
+  };
+
   table.innerHTML = ofertas.map(o => {
     const isExpired = o.vigencia_hasta && new Date(o.vigencia_hasta) <= now;
     const isActiva = o.activo !== false && !isExpired;
+    const vis = normalizeOfferVisibility(o.visibilidad);
+    const visBadge = visibilityBadgeMap[vis];
     const discount = (o.precio_regular && o.precio_regular > o.precio_oferta)
       ? Math.round((1 - o.precio_oferta / o.precio_regular) * 100)
       : null;
@@ -57,7 +66,7 @@ function renderOfertas() {
       <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-stone-50/80 transition-colors">
         <div class="min-w-0 flex-1 space-y-1">
           <div class="flex items-center gap-2 flex-wrap">
-            <h4 class="font-bold text-sm text-ink truncate">${o.titulo}</h4>
+            <h4 class="font-bold text-sm text-ink truncate">${escapeHtml(o.titulo)}</h4>
             ${isActiva ? `
               <span class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">
                 ● Activa
@@ -72,6 +81,10 @@ function renderOfertas() {
               </span>
             `}
 
+            <span class="rounded-full ${visBadge.cls} px-2 py-0.5 text-[10px] font-bold">
+              ${visBadge.label}
+            </span>
+
             ${discount ? `
               <span class="rounded-full bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 text-[10px] font-black">
                 -${discount}% OFF
@@ -85,7 +98,7 @@ function renderOfertas() {
             ` : ''}
           </div>
 
-          <p class="text-xs text-muted line-clamp-2">${o.descripcion}</p>
+          <p class="text-xs text-muted line-clamp-2">${escapeHtml(o.descripcion)}</p>
 
           <div class="flex items-center gap-3 text-[11px] text-stone-500 pt-0.5">
             <span class="font-bold text-ink text-xs">$${Number(o.precio_oferta).toLocaleString('es-AR')}</span>
@@ -95,18 +108,23 @@ function renderOfertas() {
           </div>
         </div>
 
-        <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
-          <button type="button" data-toggle-oferta="${o.id}" title="${o.activo ? 'Pausar oferta' : 'Activar oferta'}"
+        <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-center flex-wrap">
+          <button type="button" data-share-admin-oferta="${escapeHtml(o.id)}" title="Copiar texto para WhatsApp / Instagram"
+            class="rounded-xl border border-line px-2.5 py-1.5 text-xs font-semibold hover:bg-white active:scale-95 transition-all cursor-pointer shadow-2xs">
+            📲 Difundir
+          </button>
+
+          <button type="button" data-toggle-oferta="${escapeHtml(o.id)}" title="${o.activo ? 'Pausar oferta' : 'Activar oferta'}"
             class="rounded-xl border border-line px-2.5 py-1.5 text-xs font-semibold hover:bg-white active:scale-95 transition-all cursor-pointer shadow-2xs">
             ${o.activo ? '⏸ Pausar' : '▶ Activar'}
           </button>
 
-          <button type="button" data-edit-oferta="${o.id}" title="Editar oferta"
+          <button type="button" data-edit-oferta="${escapeHtml(o.id)}" title="Editar oferta"
             class="rounded-xl border border-line px-2.5 py-1.5 text-xs font-semibold text-stone-700 hover:bg-white active:scale-95 transition-all cursor-pointer shadow-2xs">
             ✏️ Editar
           </button>
 
-          <button type="button" data-delete-oferta="${o.id}" title="Eliminar oferta"
+          <button type="button" data-delete-oferta="${escapeHtml(o.id)}" title="Eliminar oferta"
             class="rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-100 px-2.5 py-1.5 text-xs font-semibold text-rose-700 active:scale-95 transition-all cursor-pointer shadow-2xs">
             🗑
           </button>
@@ -114,6 +132,31 @@ function renderOfertas() {
       </div>
     `;
   }).join('');
+
+  table.querySelectorAll('[data-share-admin-oferta]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-share-admin-oferta');
+      const oferta = ofertas.find(o => o.id === id);
+      if (!oferta) return;
+
+      const reg = Number(oferta.precio_regular || 0);
+      const of = Number(oferta.precio_oferta || 0);
+      const pct = reg > of && of > 0 ? Math.round((1 - of / reg) * 100) : null;
+      const lines = [
+        `🔥 *${oferta.titulo}*${pct ? ` (-${pct}% OFF)` : ''}`,
+        oferta.descripcion,
+        `💥 *Precio promo: $${of.toLocaleString('es-AR')}*${reg > of ? ` (antes $${reg.toLocaleString('es-AR')})` : ''}`,
+        `🛒 Encargala directo acá: ${window.location.origin}/ofertas`
+      ].filter(Boolean);
+
+      try {
+        await navigator.clipboard.writeText(lines.join('\n'));
+        showToast('Texto promocional copiado para WhatsApp / IG');
+      } catch {
+        showToast('No se pudo copiar automáticamente', true);
+      }
+    });
+  });
 
   table.querySelectorAll('[data-toggle-oferta]').forEach(btn => {
     btn.addEventListener('click', async () => {
@@ -191,14 +234,17 @@ function renderSearchResults(query = '') {
         <span class="text-ink font-extrabold">${filtered.length} de ${availableProducts.length} productos</span>
       </div>
       <div class="flex flex-wrap gap-1.5 py-1 max-h-28 overflow-y-auto">
-        ${categories.map(c => `
-          <button type="button" data-filter-cat="${c}"
+        ${categories.map(c => {
+          const safeCat = escapeHtml(c);
+          return `
+          <button type="button" data-filter-cat="${safeCat}"
             class="combo-cat-chip rounded-full px-2.5 py-1 text-[11px] font-bold transition-all cursor-pointer ${
               c === activeSearchCat
                 ? 'bg-ink text-white shadow-2xs'
                 : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
-            }">${c}</button>
-        `).join('')}
+            }">${safeCat}</button>
+        `;
+        }).join('')}
       </div>
     </div>
   `;
@@ -220,19 +266,23 @@ function renderSearchResults(query = '') {
     <div class="divide-y divide-stone-100 max-h-60 overflow-y-auto">
       ${filtered.map(p => {
         const isPesable = p.unidad === 'kg' || (p.categoria || '').toLowerCase() === 'fiambres' || (p.categoria || '').toLowerCase().includes('queso');
+        const safeId = escapeHtml(p.id);
+        const safeName = escapeHtml(p.nombre);
+        const safeCat = escapeHtml(p.categoria);
+        const safeDesc = escapeHtml(p.descripcion);
         return `
-          <button type="button" data-select-prod-id="${p.id}"
+          <button type="button" data-select-prod-id="${safeId}"
             class="w-full text-left px-3 py-2.5 hover:bg-amber-50/80 flex items-center justify-between gap-2 transition-colors cursor-pointer text-xs">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="font-bold text-ink truncate">${p.nombre}</span>
+                <span class="font-bold text-ink truncate">${safeName}</span>
                 <span class="px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${
                   isPesable ? 'bg-amber-100 text-amber-900 border border-amber-200' : 'bg-stone-100 text-stone-600'
                 }">
-                  ${isPesable ? '⚖️ Pesable / kg' : p.categoria}
+                  ${isPesable ? '⚖️ Pesable / kg' : safeCat}
                 </span>
               </div>
-              ${p.descripcion ? `<p class="text-[10px] text-muted truncate mt-0.5">${p.descripcion}</p>` : ''}
+              ${safeDesc ? `<p class="text-[10px] text-muted truncate mt-0.5">${safeDesc}</p>` : ''}
             </div>
             <div class="shrink-0 text-right">
               <span class="font-black text-ink text-xs">$${Number(p.precio).toLocaleString('es-AR')}</span>
@@ -432,9 +482,9 @@ function renderComboItems() {
       <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-white border border-stone-200 text-xs shadow-2xs">
         <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
           <span class="px-2 py-0.5 rounded-lg ${isKg ? 'bg-amber-200 text-amber-950' : 'bg-amber-100 text-amber-900'} font-extrabold text-[11px] shrink-0">
-            ${badgeText}
+            ${escapeHtml(badgeText)}
           </span>
-          <span class="font-bold text-ink truncate">${item.nombre}</span>
+          <span class="font-bold text-ink truncate">${escapeHtml(item.nombre)}</span>
           <span class="text-[11px] text-muted shrink-0">($${subtotal.toLocaleString('es-AR')})</span>
         </div>
         <button type="button" data-remove-combo-idx="${idx}"
@@ -518,11 +568,15 @@ async function openOfertaModal(oferta = null) {
       document.getElementById('oferta-vigencia').value = '';
     }
     document.getElementById('oferta-stock').value = oferta.stock_limite || '';
+    const visSelect = document.getElementById('oferta-visibilidad');
+    if (visSelect) visSelect.value = normalizeOfferVisibility(oferta.visibilidad);
     document.getElementById('oferta-activo').checked = oferta.activo !== false;
     updateOfertaCalcPreview();
   } else {
     if (title) title.textContent = 'Nueva Oferta / Combo';
     document.getElementById('oferta-id').value = '';
+    const visSelect = document.getElementById('oferta-visibilidad');
+    if (visSelect) visSelect.value = 'ambas';
     document.getElementById('oferta-activo').checked = true;
   }
 
@@ -549,6 +603,8 @@ export async function openNewOfferWithData(data = {}) {
   document.getElementById('oferta-precio-oferta').value = data.precio_oferta || '';
   document.getElementById('oferta-vigencia').value = '';
   document.getElementById('oferta-stock').value = '';
+  const visSelect = document.getElementById('oferta-visibilidad');
+  if (visSelect) visSelect.value = 'ambas';
   document.getElementById('oferta-activo').checked = true;
 
   if (data.titulo && data.precio_regular) {
@@ -735,6 +791,7 @@ export function initAdminOffers() {
       const precioOfertaVal = document.getElementById('oferta-precio-oferta').value;
       const vigenciaVal = document.getElementById('oferta-vigencia').value;
       const stockVal = document.getElementById('oferta-stock').value;
+      const visibilidad = normalizeOfferVisibility(document.getElementById('oferta-visibilidad')?.value);
       const activo = document.getElementById('oferta-activo').checked;
       const saveBtn = document.getElementById('save-oferta-btn');
 
@@ -759,6 +816,7 @@ export function initAdminOffers() {
         precio_oferta: Number(precioOfertaVal),
         vigencia_hasta: vigenciaVal ? new Date(vigenciaVal).toISOString() : null,
         stock_limite: stockVal ? Number(stockVal) : null,
+        visibilidad,
         activo
       };
 
@@ -767,7 +825,13 @@ export function initAdminOffers() {
       saveBtn.textContent = 'Guardar Oferta';
 
       if (ofertaModal && ofertaModal.open) ofertaModal.close();
-      showToast(res.success ? 'Oferta guardada correctamente' : 'Guardado localmente (revisar conexión)');
+      if (res.success && res.missingVisibilityColumn) {
+        showToast('Oferta guardada (ejecutá el SQL de visibilidad en Supabase)');
+      } else if (res.success) {
+        showToast('Oferta guardada correctamente');
+      } else {
+        showToast('Guardado localmente (revisar conexión)', true);
+      }
       loadOfertas();
     });
   }
