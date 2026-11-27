@@ -2,14 +2,37 @@
 
 @theme {
   --color-base: #F8F5EE;
+  --color-surface-warm: #F4EFE6;
+  --color-curtain: #1A1715;
+  --color-on-dark: #F8F5EE;
   --color-ink: #211E1B;
-  --color-muted: #7D756C;
+  --color-muted: #655E56;
   --color-line: #E8E1D5;
-  --color-wa: #25D366;
+  --color-wa: #117A3E;
+  --color-wa-hover: #0E6633;
   --color-tan: #BFA588;
+  --color-tan-hover: #D4BCA2;
+  --color-tan-muted: #A99278;
+  --color-tan-ink: #785B3A;
   --color-tan-light: #F0E9DF;
   --color-espresso: #24201D;
-  --font-body: 'Inter', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-body: 'Hanken Grotesk', system-ui, sans-serif;
+}
+
+/* Sticky header height; kept exact at runtime by initHeader (header.js) */
+:root {
+  --header-h: 77px;
+  accent-color: var(--color-espresso);
+}
+
+input, textarea, select {
+  caret-color: var(--color-espresso);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-tan-ink);
+  outline-offset: 2px;
 }
 
 /* Custom scrollbar and utilities */
@@ -21,107 +44,139 @@
   scrollbar-width: none;
 }
 
-/* Cinematic Video-Like Intro Effects */
-@keyframes titleBreath {
-  0%, 100% {
-    transform: scale(1);
-    letter-spacing: -0.02em;
-    filter: drop-shadow(0 0 16px rgba(191, 165, 136, 0.2));
-  }
-  50% {
-    transform: scale(1.03);
-    letter-spacing: 0.01em;
-    filter: drop-shadow(0 0 32px rgba(191, 165, 136, 0.5));
-  }
+.catalog-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 92px;
 }
 
-@keyframes introSubFade {
-  0% {
+/* Purposeful motion: landing arrival, cart bar, dialog, toast */
+@keyframes heroEntrance {
+  from {
     opacity: 0;
-    transform: translateY(8px);
-    letter-spacing: 0.15em;
+    transform: translateY(12px);
   }
-  100% {
+  to {
     opacity: 1;
     transform: translateY(0);
-    letter-spacing: 0.4em;
   }
 }
 
-.anim-intro-title {
-  animation: titleBreath 4.5s ease-in-out infinite;
-}
-
-.anim-intro-sub {
-  animation: introSubFade 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.intro-curtain {
-  transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.8s;
-}
-
-.intro-curtain.intro-hidden {
-  opacity: 0;
-  transform: scale(1.04);
-  visibility: hidden;
-  pointer-events: none;
-}
-
-/* Orchestrated entrance animations for page contents */
-@keyframes heroEntrance {
-  0% {
+@keyframes fadeInUp {
+  from {
     opacity: 0;
-    transform: translateY(20px) scale(0.96);
+    transform: translateY(10px);
   }
-  100% {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dialogIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
     opacity: 1;
     transform: translateY(0) scale(1);
   }
 }
 
-@keyframes fadeInUp {
-  0% {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@keyframes backdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-@keyframes haloPulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.25;
-  }
-  50% {
-    transform: scale(1.1);
-    opacity: 0.5;
-  }
+@keyframes reducedLoadingPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 
 .anim-hero {
-  animation: heroEntrance 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: heroEntrance 380ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .anim-delay-1 {
-  opacity: 0;
-  animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) 0.18s forwards;
+  animation: fadeInUp 320ms cubic-bezier(0.16, 1, 0.3, 1) 80ms backwards;
 }
 
-.anim-halo {
-  animation: haloPulse 4s ease-in-out infinite;
+.cart-bar {
+  transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1), opacity 200ms ease-out;
+}
+
+.cart-bar-hidden {
+  transform: translateY(16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 160ms ease-in, opacity 140ms ease-in;
+}
+
+.cart-bar-visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#cart-modal[open] {
+  animation: dialogIn 220ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+#cart-modal[open]::backdrop {
+  animation: backdropIn 180ms ease-out backwards;
+}
+
+.toast-bar {
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease-out;
+}
+
+.toast-hidden {
+  transform: translateY(-12px);
+  opacity: 0;
+  pointer-events: none;
+  transition: transform 140ms ease-in, opacity 140ms ease-in;
+}
+
+.toast-visible {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .anim-hero, .anim-delay-1, .anim-halo, .anim-intro-title, .anim-intro-sub {
+  .anim-hero,
+  .anim-delay-1 {
     animation: none !important;
-    opacity: 1 !important;
     transform: none !important;
   }
-  .intro-curtain {
-    display: none !important;
+
+  .cart-bar,
+  .cart-bar-hidden,
+  .cart-bar-visible,
+  .toast-bar,
+  .toast-hidden,
+  .toast-visible {
+    transform: none !important;
+    transition: opacity 150ms ease-out !important;
+  }
+
+  #cart-modal[open] {
+    animation: backdropIn 150ms ease-out backwards !important;
+    transform: none !important;
+  }
+
+  #cart-modal[open]::backdrop {
+    animation: backdropIn 150ms ease-out backwards !important;
+  }
+
+  .animate-spin {
+    animation: reducedLoadingPulse 1.6s ease-in-out infinite !important;
+    transform: none !important;
+  }
+
+  button,
+  a {
+    transform: none !important;
   }
 }
 

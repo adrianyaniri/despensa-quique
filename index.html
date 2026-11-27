@@ -2,78 +2,39 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Despensa Quique — Fiambres, Bebidas y Almacén</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/style.css">
-  <link rel="icon" type="image/png" href="/logo/logo.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/logo/favicon-64.png">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#24201D">
 </head>
 <body class="font-body text-ink min-h-screen antialiased flex flex-col justify-between bg-base selection:bg-espresso selection:text-white relative">
 
-  <!-- ================== INTRO ANIMADA (PORTADA INTERACTIVA CON INICIO EXPLÍCITO) ================== -->
-  <aside id="intro-curtain" class="intro-curtain fixed inset-0 z-50 bg-[#1A1715] text-[#F8F5EE] flex flex-col items-center justify-between p-7 text-center select-none overflow-hidden cursor-pointer">
-    <!-- Remate superior sutil -->
-    <div class="pt-4">
-      <span class="text-[10px] font-extrabold uppercase tracking-[0.35em] text-tan/60">Comercio de Barrio</span>
-    </div>
-
-    <!-- Centro: SOLO "Despensa Quique" y el año "Desde 2012" con animación respirable -->
-    <div class="relative space-y-4 max-w-xs my-auto">
-      <div class="absolute inset-0 -m-12 rounded-full bg-tan/15 blur-3xl anim-halo pointer-events-none"></div>
-
-      <p class="anim-intro-sub text-xs sm:text-sm font-black uppercase text-tan">
-        Despensa
-      </p>
-
-      <h1 class="anim-intro-title text-5xl sm:text-6xl font-black tracking-tight text-white leading-none">
-        Quique
-      </h1>
-
-      <div class="flex items-center justify-center gap-3 pt-3">
-        <span class="w-8 h-px bg-tan/30"></span>
-        <p class="text-xs sm:text-sm font-extrabold text-stone-300 tracking-[0.3em] uppercase">
-          Desde 2012
-        </p>
-        <span class="w-8 h-px bg-tan/30"></span>
-      </div>
-    </div>
-
-    <!-- Botón obligatorio para iniciar: No avanza si no se hace clic -->
-    <div class="pb-6 w-full max-w-xs space-y-2.5">
-      <button id="btn-intro-start" type="button"
-              class="group w-full py-4 px-6 rounded-2xl bg-tan hover:bg-[#D4BCA2] active:scale-98 text-espresso font-black text-sm tracking-wide transition-all shadow-xl shadow-black/50 flex items-center justify-center gap-2 cursor-pointer">
-        <span>Iniciar</span>
-        <span class="text-base group-hover:translate-x-1 transition-transform">&rarr;</span>
-      </button>
-      <p class="text-[10px] text-stone-400 font-medium">Hacé clic para ingresar a la tienda</p>
-    </div>
-  </aside>
-
   <!-- ================== LANDING MINIMALISTA CENTRADA EN LA MARCA ================== -->
-  <main class="max-w-md mx-auto px-6 py-10 sm:py-14 flex-1 flex flex-col items-center justify-center text-center space-y-8 w-full anim-hero">
+  <main class="max-w-md mx-auto px-6 py-10 sm:py-14 flex-1 flex flex-col items-center justify-center text-center space-y-7 w-full anim-hero">
 
-    <!-- Emblema y Presencia de Marca Principal (Protagonista Absoluto) -->
+    <!-- Emblema y Presencia de Marca Principal -->
     <div class="space-y-4">
-      <div class="relative inline-block mx-auto">
-        <div class="absolute inset-0 -m-4 rounded-full bg-tan/25 blur-2xl anim-halo pointer-events-none"></div>
-        <img src="/logo/logo.png" alt="Logo Despensa Quique"
-             class="relative w-36 h-36 sm:w-44 sm:h-44 mx-auto rounded-3xl object-cover bg-white border-2 border-line shadow-xl p-1.5 transition-transform hover:scale-102 duration-300" />
+      <div class="inline-block mx-auto">
+        <img src="/logo/logo-352.png" width="176" height="176" fetchpriority="high" decoding="async" alt="Despensa Quique"
+             class="w-36 h-36 sm:w-44 sm:h-44 mx-auto rounded-3xl object-cover bg-white border-2 border-line shadow-xl p-1.5 transition-transform hover:scale-102 duration-300" />
       </div>
 
       <div class="space-y-2">
-        <div class="inline-flex items-center gap-1.5 rounded-full bg-stone-200/60 px-3 py-1 text-[11px] font-bold text-stone-700 border border-stone-300/60">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse"></span>
-          <span>Abierto • Almacén de Barrio</span>
+        <div id="landing-status-badge" class="inline-flex items-center gap-1.5 rounded-full bg-stone-200/70 border border-stone-300/70 px-3 py-1 text-[11px] font-bold text-stone-700">
+          <span class="w-1.5 h-1.5 rounded-full bg-stone-500"></span>
+          <span>Lun a Sáb · Hurlingham</span>
         </div>
 
-        <h2 class="font-black text-3xl sm:text-4xl text-espresso tracking-tight leading-tight">
+        <h1 class="font-black text-3xl sm:text-4xl text-espresso tracking-tight leading-tight">
           Despensa Quique
-        </h2>
+        </h1>
 
-        <p class="text-xs uppercase font-extrabold tracking-[0.2em] text-tan">
+        <p class="text-xs uppercase font-extrabold tracking-[0.2em] text-tan-ink">
           Fiambres • Picadas • Bebidas
         </p>
 
@@ -83,31 +44,52 @@
       </div>
     </div>
 
-    <!-- Acciones Secundarias Limpias y Sobrias -->
-    <div class="w-full max-w-xs space-y-3 pt-2 anim-delay-1">
-
-      <!-- Botón Primario: Ofertas del Día -->
-      <a href="/ofertas"
+    <!-- Acciones Principales: Catálogo Completo + Ofertas del Día -->
+    <div class="w-full max-w-xs space-y-2.5 pt-1 anim-delay-1">
+      <a href="/catalogo"
          class="group flex items-center justify-between w-full rounded-2xl bg-espresso hover:bg-stone-900 active:scale-98 text-white font-extrabold px-5 py-3.5 text-xs sm:text-sm shadow-md transition-all cursor-pointer border border-stone-800">
-        <span class="flex items-center gap-2">
-          <span>🔥</span>
-          <span>Ver Ofertas del Día</span>
+        <span class="flex items-center gap-2.5">
+          <span aria-hidden="true">🏷️</span>
+          <span>Ver Catálogo Completo</span>
         </span>
         <span class="text-tan group-hover:translate-x-1 transition-transform">&rarr;</span>
       </a>
 
+      <a href="/ofertas"
+         class="group flex items-center justify-between w-full rounded-2xl bg-amber-50 hover:bg-amber-100/80 active:scale-98 text-espresso font-extrabold px-5 py-3.5 text-xs sm:text-sm shadow-xs transition-all cursor-pointer border border-amber-300/80">
+        <span class="flex items-center gap-2.5">
+          <span aria-hidden="true">🔥</span>
+          <span>Ver Ofertas y Combos</span>
+        </span>
+        <span class="text-tan-ink group-hover:translate-x-1 transition-transform">&rarr;</span>
+      </a>
+
       <!-- Botones Secundarios: WhatsApp e Instagram en Fila Compacta -->
-      <div class="grid grid-cols-2 gap-2.5">
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
         <a id="btn-wa-landing" href="#" target="_blank" rel="noopener"
-           class="flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-stone-50 active:scale-95 text-stone-800 border border-line py-2.5 text-xs font-bold shadow-2xs transition-all cursor-pointer">
-          <span class="text-wa text-sm leading-none">✆</span>
+           class="flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-stone-50 active:scale-95 text-stone-800 border border-line min-h-11 py-2.5 text-xs font-bold shadow-2xs transition-all cursor-pointer">
+          <span class="text-wa text-sm leading-none" aria-hidden="true">✆</span>
           <span>WhatsApp</span>
         </a>
 
         <a id="landing-ig-btn" href="/ig" target="_blank" rel="noopener"
-           class="flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-stone-50 active:scale-95 text-stone-800 border border-line py-2.5 text-xs font-bold shadow-2xs transition-all cursor-pointer">
-          <span class="text-sm leading-none">📷</span>
+           class="flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-stone-50 active:scale-95 text-stone-800 border border-line min-h-11 py-2.5 text-xs font-bold shadow-2xs transition-all cursor-pointer">
+          <span class="text-sm leading-none" aria-hidden="true">📷</span>
           <span>Instagram</span>
+        </a>
+      </div>
+
+      <!-- Ubicación y Horarios Reales -->
+      <div id="landing-location-card" class="pt-2">
+        <a id="landing-maps-link" href="https://www.google.com/maps/search/?api=1&query=Gibraltar+1051%2C+Hurlingham%2C+Buenos+Aires" target="_blank" rel="noopener"
+           class="block rounded-2xl bg-white/80 hover:bg-white border border-line px-4 py-3 text-left transition-colors shadow-2xs">
+          <p class="text-xs font-bold text-espresso flex items-center justify-between gap-2">
+            <span>📍 Gibraltar 1051, Hurlingham</span>
+            <span class="text-[11px] font-semibold text-tan-ink underline shrink-0">Ver mapa ↗</span>
+          </p>
+          <p id="landing-hours-text" class="text-[11px] text-muted mt-1">
+            Lun a Sáb · 9:00 a 14:00 y tarde según temporada
+          </p>
         </a>
       </div>
     </div>
@@ -115,8 +97,14 @@
   </main>
 
   <!-- Pie Discreto y Minimalista -->
-  <footer class="py-5 text-center text-[11px] text-muted border-t border-line/60 bg-base">
-    <p>Despensa Quique • Desde 2012</p>
+  <footer class="px-6 py-2.5 text-center text-xs text-muted border-t border-line/60 bg-base">
+    <div class="max-w-md mx-auto flex flex-wrap items-center justify-center sm:justify-between gap-x-4 gap-y-1">
+      <p>Despensa Quique • Almacén de Barrio desde 2012</p>
+      <a href="/admin"
+         class="inline-flex items-center min-h-11 px-2 text-muted hover:text-espresso font-semibold underline decoration-stone-300 hover:decoration-espresso underline-offset-4 transition-colors">
+        Acceso Admin
+      </a>
+    </div>
   </footer>
 
   <script type="module" src="/src/landing.js"></script>

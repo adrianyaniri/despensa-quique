@@ -2,12 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Ofertas del Día y Combos — Despensa Quique</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/src/style.css">
-  <link rel="icon" type="image/png" href="/logo/logo.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/logo/favicon-64.png">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#24201D">
 </head>
@@ -19,20 +20,13 @@
   <!-- Contenido Principal -->
   <main class="max-w-xl mx-auto px-4 pt-5 pb-36 flex-1 w-full space-y-5">
     <!-- Banner de Promociones con Paleta de la Marca (Espresso + Tan) -->
-    <div class="p-5 sm:p-6 rounded-3xl bg-espresso text-white shadow-lg border border-stone-800 relative overflow-hidden">
-      <div class="relative z-10 space-y-2">
-        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-tan text-[10px] font-black tracking-wide uppercase border border-white/5">
-          <span>⚡</span>
-          <span>Precios Especiales del Día</span>
-        </div>
-        <h2 class="text-xl sm:text-2xl font-black tracking-tight leading-tight text-white">
-          Combos y Ofertas Activas
-        </h2>
-        <p class="text-xs text-stone-300 font-normal leading-relaxed">
-          Promociones para encargar directamente por WhatsApp antes de que termine el plazo o se agote el stock disponible.
-        </p>
-      </div>
-      <div class="absolute -right-6 -bottom-6 w-36 h-36 bg-tan/15 rounded-full blur-2xl pointer-events-none"></div>
+    <div class="p-5 sm:p-6 rounded-3xl bg-espresso text-white shadow-lg border border-stone-800 space-y-1.5">
+      <h1 class="text-xl sm:text-2xl font-black tracking-tight leading-tight text-white">
+        Combos y Ofertas Activas
+      </h1>
+      <p class="text-xs sm:text-sm text-stone-300 font-normal leading-relaxed">
+        Promociones para encargar por WhatsApp mientras dure el stock.
+      </p>
     </div>
 
     <!-- Contenedor de Ofertas Dinámicas -->

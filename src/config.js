@@ -1,17 +1,17 @@
 // Configuración cargada 100% desde variables de entorno (.env)
 export const CONFIG = {
   WHATSAPP_NUMBER: import.meta.env?.VITE_WHATSAPP_NUMBER || "",
-  NEGOCIO: import.meta.env?.VITE_NEGOCIO || "Almacén Quique",
+  NEGOCIO: import.meta.env?.VITE_NEGOCIO || "Despensa Quique",
   INSTAGRAM_URL: import.meta.env?.VITE_INSTAGRAM_URL || "https://instagram.com/almacen.quique",
   INSTAGRAM_HANDLE: import.meta.env?.VITE_INSTAGRAM_HANDLE || "@almacen.quique",
   CATALOGO_URL: import.meta.env?.VITE_CATALOGO_URL || "",
   SUPABASE_URL: import.meta.env?.VITE_SUPABASE_URL || "",
   SUPABASE_ANON_KEY: import.meta.env?.VITE_SUPABASE_ANON_KEY || "",
 
-  MENSAJE_CONSULTA: "¡Hola! ¿Cómo están? Quería hacerles una consulta sobre los productos de {negocio}. ¡Muchas gracias!",
+  MENSAJE_CONSULTA: "Hola {negocio}, quería hacerles una consulta sobre los productos. ¡Gracias!",
   MENSAJE_PEDIDO: {
-    saludo: "¡Hola {negocio}! ¿Cómo están? Les comparto mi pedido:",
-    pie: "¡Muchas gracias y que tengan un excelente día!"
+    saludo: "Hola {negocio}, te dejo mi pedido:",
+    pie: "Avisame cuando esté listo para pasar. ¡Gracias!"
   }
 };
 

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Despensa Quique — Catálogo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/src/style.css">
+  <link rel="icon" type="image/png" sizes="64x64" href="/logo/favicon-64.png">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#24201D">
+</head>
+<body class="font-body text-ink min-h-screen antialiased flex flex-col bg-base selection:bg-ink selection:text-white">
+
+  <!-- Header Dinámico Montado por Componente -->
+  <header id="site-header"></header>
+
+  <!-- Contenido Principal: Catálogo Público -->
+  <main class="max-w-xl mx-auto px-4 pt-4 pb-36 flex-1 w-full space-y-4">
+    <h1 class="sr-only">Catálogo — Despensa Quique</h1>
+
+    <!-- Barra de Búsqueda y Filtros de Categorías -->
+    <section class="space-y-3">
+      <!-- Buscador -->
+      <div class="relative">
+        <label for="search" class="sr-only">Buscar productos y combos en el catálogo</label>
+        <input id="search" type="search" maxlength="100" placeholder="Buscar bebidas, cervezas, combos..." autocomplete="off"
+          class="w-full rounded-xl bg-white pl-9 pr-4 min-h-11 py-2.5 text-base sm:text-sm outline-none placeholder:text-muted focus:ring-2 focus:ring-ink/10 transition-all border border-line shadow-2xs focus:border-stone-400" />
+        <span aria-hidden="true" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-xs select-none">🔍</span>
+      </div>
+
+      <!-- Píldoras de Categorías con Scroll Horizontal Fluido -->
+      <div class="flex gap-2 overflow-x-auto no-scrollbar py-0.5 -mx-0.5 px-0.5" id="filters">
+        <!-- Generado dinámicamente -->
+      </div>
+    </section>
+
+    <!-- Listado de Ofertas y Productos -->
+    <div id="lista" class="space-y-6"></div>
+  </main>
+
+  <!-- Footer Dinámico Montado por Componente -->
+  <footer id="site-footer"></footer>
+
+  <script type="module" src="/src/catalog.js"></script>
+</body>
+</html>

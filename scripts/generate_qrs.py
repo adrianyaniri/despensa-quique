@@ -40,9 +40,9 @@ def generate_qr_with_logo(url, logo_path, out_png, out_svg):
     print(f'Saved {out_png} and {out_svg}')
 
 if __name__ == '__main__':
-    # 1. Precios QR -> apunta al catalogo publico
+    # 1. Catálogo QR -> apunta al catalogo publico (/precios redirige a /catalogo)
     generate_qr_with_logo(
-        'https://despensa-quique.vercel.app/precios',
+        'https://despensa-quique.vercel.app/catalogo',
         'public/logo/logo.png',
         'public/qr/qr-precios-1000px.png',
         'public/qr/qr-precios-vector.svg'
