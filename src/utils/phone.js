@@ -10,7 +10,7 @@
  */
 export function sanitizePhoneNumber(raw) {
   let num = String(raw || '').replace(/[^0-9]/g, '');
-  if (!num) return '5491170649039';
+  if (!num) return '5491166168970';
   if (num.length === 10 && num.startsWith('11')) {
     num = '549' + num;
   }

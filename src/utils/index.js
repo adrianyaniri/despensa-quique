@@ -7,3 +7,6 @@
  */
 export * from './formatters.js';
 export * from './phone.js';
+export * from './html.js';
+export * from './hours.js';
+export * from './pricing.js';

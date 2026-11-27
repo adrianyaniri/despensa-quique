@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS public.ofertas (
   precio_oferta NUMERIC NOT NULL,
   vigencia_hasta TIMESTAMPTZ,
   stock_limite INTEGER,
+  visibilidad TEXT NOT NULL DEFAULT 'ambas' CHECK (visibilidad IN ('ambas', 'ofertas', 'catalogo')),
   activo BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
@@ -31,3 +32,8 @@ FOR ALL
 TO authenticated
 USING (true)
 WITH CHECK (true);
+
+-- Migración para bases existentes: visibilidad por canal ('ambas' | 'ofertas' | 'catalogo')
+ALTER TABLE public.ofertas
+ADD COLUMN IF NOT EXISTS visibilidad TEXT NOT NULL DEFAULT 'ambas'
+CHECK (visibilidad IN ('ambas', 'ofertas', 'catalogo'));
