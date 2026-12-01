@@ -3,7 +3,8 @@ import {
   saveProduct,
   toggleProductAvailability,
   toggleProductStoreVisibility,
-  toggleProductConsignment,
+  updateProductSalonMode,
+  normalizeSalonMode,
   deleteProduct as apiDeleteProduct
 } from '../../services/products.service.js';
 import { fetchProductsAdminMeta, saveProductAdminMeta } from '../../services/products-admin.service.js';
@@ -85,7 +86,8 @@ function renderStatusFilters() {
     { key: 'stock', label: `En stock (${products.filter(p => p.disponible !== false).length})` },
     { key: 'agotados', label: `Agotados (${products.filter(p => p.disponible === false).length})` },
     { key: 'ocultos_tienda', label: `Ocultos Tienda (${products.filter(p => p.visible_tienda === false).length})` },
-    { key: 'salones', label: `Salones /eventos (${products.filter(p => p.apto_consignacion === true).length})` }
+    { key: 'salones_consig', label: `Salones: Consignación (${products.filter(p => p.salon_modalidad === 'consignacion').length})` },
+    { key: 'salones_directa', label: `Salones: Directa (${products.filter(p => p.salon_modalidad === 'directa').length})` }
   ];
 
   box.innerHTML = filters.map(f => {
@@ -166,7 +168,8 @@ function getFilteredProducts() {
     if (activeStatusFilter === 'stock' && p.disponible === false) return false;
     if (activeStatusFilter === 'agotados' && p.disponible !== false) return false;
     if (activeStatusFilter === 'ocultos_tienda' && p.visible_tienda !== false) return false;
-    if (activeStatusFilter === 'salones' && p.apto_consignacion !== true) return false;
+    if (activeStatusFilter === 'salones_consig' && p.salon_modalidad !== 'consignacion') return false;
+    if (activeStatusFilter === 'salones_directa' && p.salon_modalidad !== 'directa') return false;
 
     const query = adminQuery.toLowerCase();
     if (!query) return true;
@@ -222,10 +225,16 @@ function renderProducts() {
   const arrowNombre = sortField === 'nombre' ? (sortDirection === 'asc' ? '▲ A-Z' : '▼ Z-A') : '⇅';
   const arrowPrecio = sortField === 'precio' ? (sortDirection === 'asc' ? '▲ Menor' : '▼ Mayor') : '⇅';
 
+  const getSalonSelectClass = (mode) => {
+    if (mode === 'consignacion') return 'bg-emerald-50 text-emerald-800 border-emerald-200';
+    if (mode === 'directa') return 'bg-amber-50 text-amber-900 border-amber-200';
+    return 'bg-stone-100 text-stone-500 border-line';
+  };
+
   const desktopRows = currentItems.map(p => {
     const isAvailable = p.disponible !== false;
     const isStoreVisible = p.visible_tienda !== false;
-    const isConsignacion = p.apto_consignacion === true;
+    const salonMode = normalizeSalonMode(p.salon_modalidad, p.apto_consignacion === true, p.categoria);
     const safeId = escapeHtml(p.id);
     const safeName = escapeHtml(p.nombre);
     const safeCat = escapeHtml(p.categoria);
@@ -263,7 +272,7 @@ function renderProducts() {
         </td>
 
         <td class="py-3 px-3 text-center">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Si está agotado, no se muestra en ninguna página pública">
             <input type="checkbox" ${isAvailable ? 'checked' : ''} data-id="${safeId}" class="stock-toggle sr-only peer">
             <div class="w-8 h-4.5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-emerald-500 relative"></div>
             <span class="text-[11px] font-semibold w-14 text-left ${isAvailable ? 'text-emerald-700' : 'text-stone-400'}">
@@ -283,13 +292,12 @@ function renderProducts() {
         </td>
 
         <td class="py-3 px-3 text-center">
-          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none" title="Habilitado para Salones / Consignación (/eventos)">
-            <input type="checkbox" ${isConsignacion ? 'checked' : ''} data-id="${safeId}" class="consignacion-toggle sr-only peer">
-            <div class="w-8 h-4.5 bg-stone-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-3.5 after:w-3.5 after:transition-all peer-checked:bg-espresso relative"></div>
-            <span class="text-[11px] font-semibold w-14 text-left ${isConsignacion ? 'text-espresso' : 'text-stone-400'}">
-              ${isConsignacion ? 'Sí' : 'No'}
-            </span>
-          </label>
+          <select data-id="${safeId}" aria-label="Modalidad en Salones para ${safeName}"
+            class="salon-mode-select rounded-xl border px-2 py-1.5 text-[11px] font-bold cursor-pointer outline-none transition-colors ${getSalonSelectClass(salonMode)}">
+            <option value="none" ${salonMode === 'none' ? 'selected' : ''}>No</option>
+            <option value="consignacion" ${salonMode === 'consignacion' ? 'selected' : ''}>Consignación</option>
+            <option value="directa" ${salonMode === 'directa' ? 'selected' : ''}>Directa</option>
+          </select>
         </td>
 
         <td class="py-3 px-4 text-right">
@@ -311,7 +319,7 @@ function renderProducts() {
   const mobileCards = currentItems.map(p => {
     const isAvailable = p.disponible !== false;
     const isStoreVisible = p.visible_tienda !== false;
-    const isConsignacion = p.apto_consignacion === true;
+    const salonMode = normalizeSalonMode(p.salon_modalidad, p.apto_consignacion === true, p.categoria);
     const safeId = escapeHtml(p.id);
     const safeName = escapeHtml(p.nombre);
     const safeCat = escapeHtml(p.categoria);
@@ -344,7 +352,7 @@ function renderProducts() {
               data-id="${safeId}" aria-label="Precio de ${safeName}"
               class="price-input w-24 rounded-xl bg-stone-100 border border-stone-200 px-2.5 py-2 text-xs font-black text-ink text-right" />
           </div>
-          <div class="flex items-center gap-3 text-[11px] font-semibold">
+          <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-semibold">
             <label class="inline-flex items-center gap-1 cursor-pointer">
               <input type="checkbox" ${isAvailable ? 'checked' : ''} data-id="${safeId}" class="stock-toggle rounded">
               <span class="${isAvailable ? 'text-emerald-700' : 'text-stone-400'}">Stock</span>
@@ -353,10 +361,12 @@ function renderProducts() {
               <input type="checkbox" ${isStoreVisible ? 'checked' : ''} data-id="${safeId}" class="store-toggle rounded">
               <span class="${isStoreVisible ? 'text-blue-700' : 'text-stone-400'}">Tienda</span>
             </label>
-            <label class="inline-flex items-center gap-1 cursor-pointer">
-              <input type="checkbox" ${isConsignacion ? 'checked' : ''} data-id="${safeId}" class="consignacion-toggle rounded">
-              <span class="${isConsignacion ? 'text-espresso' : 'text-stone-400'}">Salón</span>
-            </label>
+            <select data-id="${safeId}" aria-label="Modalidad en Salones para ${safeName}"
+              class="salon-mode-select rounded-lg border px-2 py-1 text-[11px] font-bold cursor-pointer ${getSalonSelectClass(salonMode)}">
+              <option value="none" ${salonMode === 'none' ? 'selected' : ''}>Salón: No</option>
+              <option value="consignacion" ${salonMode === 'consignacion' ? 'selected' : ''}>Salón: Consig.</option>
+              <option value="directa" ${salonMode === 'directa' ? 'selected' : ''}>Salón: Directa</option>
+            </select>
           </div>
         </div>
       </div>
@@ -528,23 +538,29 @@ function renderProducts() {
     });
   });
 
-  tableContainer.querySelectorAll('.consignacion-toggle').forEach(chk => {
-    chk.addEventListener('change', async (e) => {
+  tableContainer.querySelectorAll('.salon-mode-select').forEach(sel => {
+    sel.addEventListener('change', async (e) => {
       const id = e.target.getAttribute('data-id');
-      const isConsignacion = e.target.checked;
-      const res = await toggleProductConsignment(id, isConsignacion);
+      const nextMode = normalizeSalonMode(e.target.value, false);
+      const res = await updateProductSalonMode(id, nextMode);
       if (!res.success) {
         showToast('Error al actualizar canal Salones', true);
         renderProducts();
       } else {
         const prod = products.find(x => x.id === id);
         if (prod) {
-          prod.apto_consignacion = isConsignacion;
-          prod.mostrar_en_precios = isConsignacion;
+          prod.salon_modalidad = nextMode;
+          prod.apto_consignacion = nextMode !== 'none';
+          prod.mostrar_en_precios = nextMode !== 'none';
         }
         renderStatusFilters();
         renderProducts();
-        showToast(isConsignacion ? 'Habilitado en Salones (/eventos)' : 'Retirado de Salones (/eventos)');
+        const label = nextMode === 'consignacion'
+          ? 'Habilitado en Salones (A consignación)'
+          : nextMode === 'directa'
+            ? 'Habilitado en Salones (Venta directa sin consignación)'
+            : 'Retirado de Salones (/eventos)';
+        showToast(label);
       }
     });
   });
@@ -611,8 +627,10 @@ function openEditModal(id) {
   document.getElementById('prod-available').checked = p.disponible !== false;
   const catChk = document.getElementById('prod-catalog');
   if (catChk) catChk.checked = p.visible_tienda !== false;
-  const consigChk = document.getElementById('prod-consignacion');
-  if (consigChk) consigChk.checked = p.apto_consignacion === true;
+  const salonModeSelect = document.getElementById('prod-salon-mode');
+  if (salonModeSelect) {
+    salonModeSelect.value = normalizeSalonMode(p.salon_modalidad, p.apto_consignacion === true, p.categoria);
+  }
   const consigPrice = document.getElementById('prod-consignacion-price');
   if (consigPrice) consigPrice.value = p.precio_consignacion || '';
 
@@ -667,6 +685,12 @@ export async function exportProducts(format = 'xlsx') {
 
   const data = exportList.map(p => {
     const meta = adminMetaMap[p.id];
+    const salonMode = normalizeSalonMode(p.salon_modalidad, p.apto_consignacion === true, p.categoria);
+    const salonLabel = salonMode === 'consignacion'
+      ? 'Consignación'
+      : salonMode === 'directa'
+        ? 'Directa'
+        : 'No';
     return {
       'Código': p.id || '',
       'Producto': p.nombre || '',
@@ -677,7 +701,7 @@ export async function exportProducts(format = 'xlsx') {
       'Proveedor': meta?.proveedor || '',
       'Stock': p.disponible !== false ? 'En Stock' : 'Agotado',
       'Visible en Tienda (/catalogo)': p.visible_tienda !== false ? 'Visible' : 'Oculto',
-      'Apto Salones (/eventos)': p.apto_consignacion ? 'Sí' : 'No',
+      'Modalidad Salones (/eventos)': salonLabel,
       'Precio Salón ($)': p.precio_consignacion || '',
       'Descripción': p.descripcion || ''
     };
@@ -782,8 +806,8 @@ export function initAdminProducts() {
       document.getElementById('prod-available').checked = true;
       const catChk = document.getElementById('prod-catalog');
       if (catChk) catChk.checked = true;
-      const consigChk = document.getElementById('prod-consignacion');
-      if (consigChk) consigChk.checked = false;
+      const salonModeSelect = document.getElementById('prod-salon-mode');
+      if (salonModeSelect) salonModeSelect.value = 'none';
       const consigPrice = document.getElementById('prod-consignacion-price');
       if (consigPrice) consigPrice.value = '';
       const costEl = document.getElementById('prod-cost');
@@ -810,7 +834,12 @@ export function initAdminProducts() {
       const desc = document.getElementById('prod-desc').value.trim();
       const available = document.getElementById('prod-available').checked;
       const visibleTienda = document.getElementById('prod-catalog').checked;
-      const aptoConsignacion = document.getElementById('prod-consignacion')?.checked || false;
+      const salonModalidad = normalizeSalonMode(
+        document.getElementById('prod-salon-mode')?.value,
+        false,
+        category
+      );
+      const aptoConsignacion = salonModalidad !== 'none';
       const consigPriceRaw = document.getElementById('prod-consignacion-price')?.value;
       const precioConsignacion = consigPriceRaw && Number(consigPriceRaw) > 0 ? parseFloat(consigPriceRaw) : null;
 
@@ -839,6 +868,7 @@ export function initAdminProducts() {
         descripcion: desc,
         disponible: available,
         visible_tienda: visibleTienda,
+        salon_modalidad: salonModalidad,
         apto_consignacion: aptoConsignacion,
         mostrar_en_precios: aptoConsignacion,
         precio_consignacion: precioConsignacion,

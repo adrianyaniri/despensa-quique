@@ -29,17 +29,42 @@ export function buildWhatsAppUrl(phoneNumber, message) {
 }
 
 /**
- * Opens a URL safely, avoiding mobile popup-blocker issues.
- * Falls back to window.location.href if window.open is blocked.
+ * Opens a URL in a new tab/window, falling back to same-tab navigation if blocked.
  * @param {string} url
+ * @returns {boolean} true if opened in a new tab, false if navigated in current tab
  */
 export function openUrlSafe(url) {
   try {
-    const win = window.open(url, '_blank', 'noopener,noreferrer');
+    const win = window.open(url, '_blank');
+    if (win) {
+      try {
+        win.opener = null;
+      } catch {}
+    }
     if (!win || win.closed || typeof win.closed === 'undefined') {
       window.location.href = url;
+      return false;
     }
+    return true;
   } catch (e) {
+    window.location.href = url;
+    return false;
+  }
+}
+
+/**
+ * Navigates directly to a WhatsApp URL in the current tab/webview.
+ * Reliable after async operations and immune to popup blockers.
+ * @param {string} url
+ */
+export function redirectToWhatsApp(url) {
+  try {
+    if (typeof window.location.assign === 'function') {
+      window.location.assign(url);
+    } else {
+      window.location.href = url;
+    }
+  } catch {
     window.location.href = url;
   }
 }

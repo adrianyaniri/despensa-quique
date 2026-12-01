@@ -1,4 +1,13 @@
-import { fetchOffers, saveOffer as apiSaveOffer, toggleOfferActive, deleteOffer as apiDeleteOffer, normalizeOfferVisibility } from '../../services/offers.service.js';
+import {
+  fetchOffers,
+  saveOffer as apiSaveOffer,
+  toggleOfferActive,
+  deleteOffer as apiDeleteOffer,
+  updateOfferVisibility,
+  parseOfferChannels,
+  serializeOfferChannels,
+  normalizeOfferVisibility
+} from '../../services/offers.service.js';
 import { fetchProducts } from '../../services/products.service.js';
 import { showToast } from '../../components/toast.js';
 import { escapeHtml } from '../../utils/html.js';
@@ -41,17 +50,16 @@ function renderOfertas() {
 
   const now = new Date();
 
-  const visibilityBadgeMap = {
-    ambas: { label: 'En /ofertas y /catalogo', cls: 'bg-blue-50 text-blue-700 border border-blue-200' },
-    ofertas: { label: 'Solo /ofertas', cls: 'bg-amber-50 text-amber-800 border border-amber-200' },
-    catalogo: { label: 'Solo /catalogo', cls: 'bg-tan-light text-espresso border border-tan/50' }
-  };
+  const channelMeta = [
+    { key: 'ofertas', label: '/ofertas', activeCls: 'bg-amber-100 text-amber-950 border-amber-300' },
+    { key: 'catalogo', label: '/catalogo', activeCls: 'bg-blue-50 text-blue-800 border-blue-200' },
+    { key: 'eventos', label: 'Salones /eventos', activeCls: 'bg-espresso text-tan border-espresso' }
+  ];
 
   table.innerHTML = ofertas.map(o => {
     const isExpired = o.vigencia_hasta && new Date(o.vigencia_hasta) <= now;
     const isActiva = o.activo !== false && !isExpired;
-    const vis = normalizeOfferVisibility(o.visibilidad);
-    const visBadge = visibilityBadgeMap[vis];
+    const channels = parseOfferChannels(o.visibilidad);
     const discount = (o.precio_regular && o.precio_regular > o.precio_oferta)
       ? Math.round((1 - o.precio_oferta / o.precio_regular) * 100)
       : null;
@@ -62,9 +70,24 @@ function renderOfertas() {
       vigenciaText = isExpired ? 'Vencida' : `Hasta ${d.toLocaleDateString('es-AR')} ${d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`;
     }
 
+    const channelTogglesHtml = channelMeta.map(ch => {
+      const isOn = channels.includes(ch.key);
+      return `
+        <button type="button" data-toggle-channel="${ch.key}" data-oferta-id="${escapeHtml(o.id)}" aria-pressed="${isOn}"
+          title="${isOn ? `Quitar de ${ch.label}` : `Mostrar en ${ch.label}`}"
+          class="rounded-full px-2.5 py-0.5 text-[10px] font-bold border transition-all cursor-pointer ${
+            isOn
+              ? ch.activeCls
+              : 'bg-white text-stone-400 border-stone-200 hover:text-stone-600 hover:border-stone-300 line-through'
+          }">
+          ${isOn ? '✓ ' : '+ '}${ch.label}
+        </button>
+      `;
+    }).join('');
+
     return `
       <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-stone-50/80 transition-colors">
-        <div class="min-w-0 flex-1 space-y-1">
+        <div class="min-w-0 flex-1 space-y-1.5">
           <div class="flex items-center gap-2 flex-wrap">
             <h4 class="font-bold text-sm text-ink truncate">${escapeHtml(o.titulo)}</h4>
             ${isActiva ? `
@@ -81,10 +104,6 @@ function renderOfertas() {
               </span>
             `}
 
-            <span class="rounded-full ${visBadge.cls} px-2 py-0.5 text-[10px] font-bold">
-              ${visBadge.label}
-            </span>
-
             ${discount ? `
               <span class="rounded-full bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 text-[10px] font-black">
                 -${discount}% OFF
@@ -99,6 +118,11 @@ function renderOfertas() {
           </div>
 
           <p class="text-xs text-muted line-clamp-2">${escapeHtml(o.descripcion)}</p>
+
+          <div class="flex items-center gap-1.5 flex-wrap pt-0.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-muted mr-0.5">Mostrar en:</span>
+            ${channelTogglesHtml}
+          </div>
 
           <div class="flex items-center gap-3 text-[11px] text-stone-500 pt-0.5">
             <span class="font-bold text-ink text-xs">$${Number(o.precio_oferta).toLocaleString('es-AR')}</span>
@@ -133,6 +157,36 @@ function renderOfertas() {
     `;
   }).join('');
 
+  table.querySelectorAll('[data-toggle-channel]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-oferta-id');
+      const channel = btn.getAttribute('data-toggle-channel');
+      const oferta = ofertas.find(o => o.id === id);
+      if (!oferta) return;
+
+      const current = parseOfferChannels(oferta.visibilidad);
+      const isOn = current.includes(channel);
+      const next = isOn ? current.filter(c => c !== channel) : [...current, channel];
+      if (!next.length) {
+        showToast('Dejá al menos un destino activo o usá Pausar', true);
+        return;
+      }
+
+      const nextVis = serializeOfferChannels(next);
+      oferta.visibilidad = nextVis;
+      renderOfertas();
+
+      const res = await updateOfferVisibility(id, next);
+      if (!res.success) {
+        showToast('Error al actualizar visibilidad', true);
+      } else if (res.missingVisibilityColumn) {
+        showToast('Actualizado localmente (ejecutá docs/migracion_canales_v2.sql en Supabase)');
+      } else {
+        showToast('Destinos actualizados');
+      }
+    });
+  });
+
   table.querySelectorAll('[data-share-admin-oferta]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const id = btn.getAttribute('data-share-admin-oferta');
@@ -142,11 +196,13 @@ function renderOfertas() {
       const reg = Number(oferta.precio_regular || 0);
       const of = Number(oferta.precio_oferta || 0);
       const pct = reg > of && of > 0 ? Math.round((1 - of / reg) * 100) : null;
+      const channels = parseOfferChannels(oferta.visibilidad);
+      const targetPath = (channels.length === 1 && channels[0] === 'eventos') ? '/eventos' : '/ofertas';
       const lines = [
         `🔥 *${oferta.titulo}*${pct ? ` (-${pct}% OFF)` : ''}`,
         oferta.descripcion,
         `💥 *Precio promo: $${of.toLocaleString('es-AR')}*${reg > of ? ` (antes $${reg.toLocaleString('es-AR')})` : ''}`,
-        `🛒 Encargala directo acá: ${window.location.origin}/ofertas`
+        `🛒 Encargala directo acá: ${window.location.origin}${targetPath}`
       ].filter(Boolean);
 
       try {
@@ -532,6 +588,24 @@ function renderComboItems() {
   updateOfertaCalcPreview();
 }
 
+function setOfferChannelCheckboxes(visibilidad) {
+  const channels = parseOfferChannels(visibilidad);
+  const ofertasChk = document.getElementById('oferta-dest-ofertas');
+  const catalogoChk = document.getElementById('oferta-dest-catalogo');
+  const eventosChk = document.getElementById('oferta-dest-eventos');
+  if (ofertasChk) ofertasChk.checked = channels.includes('ofertas');
+  if (catalogoChk) catalogoChk.checked = channels.includes('catalogo');
+  if (eventosChk) eventosChk.checked = channels.includes('eventos');
+}
+
+function readOfferChannelCheckboxes() {
+  const selected = [];
+  if (document.getElementById('oferta-dest-ofertas')?.checked) selected.push('ofertas');
+  if (document.getElementById('oferta-dest-catalogo')?.checked) selected.push('catalogo');
+  if (document.getElementById('oferta-dest-eventos')?.checked) selected.push('eventos');
+  return selected;
+}
+
 async function openOfertaModal(oferta = null) {
   const modal = document.getElementById('oferta-modal');
   const title = document.getElementById('oferta-modal-title');
@@ -568,15 +642,13 @@ async function openOfertaModal(oferta = null) {
       document.getElementById('oferta-vigencia').value = '';
     }
     document.getElementById('oferta-stock').value = oferta.stock_limite || '';
-    const visSelect = document.getElementById('oferta-visibilidad');
-    if (visSelect) visSelect.value = normalizeOfferVisibility(oferta.visibilidad);
+    setOfferChannelCheckboxes(oferta.visibilidad);
     document.getElementById('oferta-activo').checked = oferta.activo !== false;
     updateOfertaCalcPreview();
   } else {
     if (title) title.textContent = 'Nueva Oferta / Combo';
     document.getElementById('oferta-id').value = '';
-    const visSelect = document.getElementById('oferta-visibilidad');
-    if (visSelect) visSelect.value = 'ambas';
+    setOfferChannelCheckboxes('ambas');
     document.getElementById('oferta-activo').checked = true;
   }
 
@@ -603,8 +675,7 @@ export async function openNewOfferWithData(data = {}) {
   document.getElementById('oferta-precio-oferta').value = data.precio_oferta || '';
   document.getElementById('oferta-vigencia').value = '';
   document.getElementById('oferta-stock').value = '';
-  const visSelect = document.getElementById('oferta-visibilidad');
-  if (visSelect) visSelect.value = 'ambas';
+  setOfferChannelCheckboxes('ambas');
   document.getElementById('oferta-activo').checked = true;
 
   if (data.titulo && data.precio_regular) {
@@ -791,7 +862,12 @@ export function initAdminOffers() {
       const precioOfertaVal = document.getElementById('oferta-precio-oferta').value;
       const vigenciaVal = document.getElementById('oferta-vigencia').value;
       const stockVal = document.getElementById('oferta-stock').value;
-      const visibilidad = normalizeOfferVisibility(document.getElementById('oferta-visibilidad')?.value);
+      const selectedChannels = readOfferChannelCheckboxes();
+      if (!selectedChannels.length) {
+        showToast('Elegí al menos un lugar donde mostrar la oferta', true);
+        return;
+      }
+      const visibilidad = serializeOfferChannels(selectedChannels);
       const activo = document.getElementById('oferta-activo').checked;
       const saveBtn = document.getElementById('save-oferta-btn');
 

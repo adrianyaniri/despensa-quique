@@ -1,4 +1,5 @@
 import { sbClient } from '../supabase.js';
+import { CONFIG } from '../config.js';
 
 const LOCAL_ORDERS_KEY = 'quique_pedidos_local_v1';
 
@@ -26,6 +27,56 @@ function isMissingOrdersTable(error) {
   return error.code === 'PGRST205' || error.code === '42P01' || msg.includes('pedidos');
 }
 
+function stripOrderMeta(order) {
+  return {
+    canal: order.canal || 'tienda',
+    cliente_nombre: String(order.cliente_nombre || '').trim(),
+    modalidad_entrega: order.modalidad_entrega || 'retiro',
+    direccion: order.direccion ? String(order.direccion).trim() : null,
+    fecha_evento: order.fecha_evento || null,
+    medio_pago: order.medio_pago || null,
+    notas: order.notas ? String(order.notas).trim() : null,
+    items: Array.isArray(order.items) ? order.items : [],
+    total: Number(order.total || 0),
+    estado: order.estado || 'nuevo'
+  };
+}
+
+async function postOrderToSupabase(payload) {
+  try {
+    // Do not chain `.select('*')` here: anonymous visitors only have INSERT RLS on `public.pedidos`.
+    const { error } = await sbClient.from('pedidos').insert(payload);
+    if (!error) return { success: true };
+    console.warn('Orders: sbClient insert warning:', error.message || error);
+  } catch (err) {
+    console.warn('Orders: sbClient insert exception:', err);
+  }
+
+  if (CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY && typeof fetch === 'function') {
+    try {
+      const endpoint = `${CONFIG.SUPABASE_URL.replace(/\/+$/, '')}/rest/v1/pedidos`;
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        keepalive: true,
+        headers: {
+          apikey: CONFIG.SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${CONFIG.SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) return { success: true };
+      const errText = await res.text().catch(() => '');
+      console.warn('Orders: keepalive POST rejected:', res.status, errText);
+    } catch (err) {
+      console.warn('Orders: keepalive POST error:', err);
+    }
+  }
+
+  return { success: false };
+}
+
 /**
  * Best-effort async order logging to Supabase `public.pedidos` + local backup.
  * Never blocks or throws into the WhatsApp checkout gesture.
@@ -39,49 +90,49 @@ export async function recordWhatsAppOrder(order) {
   }
 
   const localId = order.id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-  const payload = {
-    canal: order.canal || 'tienda',
-    cliente_nombre: String(order.cliente_nombre).trim(),
-    modalidad_entrega: order.modalidad_entrega || 'retiro',
-    direccion: order.direccion ? String(order.direccion).trim() : null,
-    fecha_evento: order.fecha_evento || null,
-    medio_pago: order.medio_pago || null,
-    notas: order.notas ? String(order.notas).trim() : null,
-    items: Array.isArray(order.items) ? order.items : [],
-    total: Number(order.total || 0),
-    estado: 'nuevo'
-  };
+  const payload = stripOrderMeta({ ...order, estado: 'nuevo' });
 
   const localList = readLocalOrders();
   localList.unshift({
     id: localId,
     ...payload,
+    _pendingSync: true,
     created_at: new Date().toISOString()
   });
   writeLocalOrders(localList);
 
-  try {
-    const { data, error } = await sbClient.from('pedidos').insert(payload).select('*').maybeSingle();
-    if (error) {
-      console.warn('Orders: could not log WhatsApp order:', error.message || error);
-      return { success: false };
-    }
-    if (data?.id) {
-      const updated = readLocalOrders().map(item => (item.id === localId ? data : item));
-      writeLocalOrders(updated);
-    }
-    return { success: true };
-  } catch (err) {
-    console.warn('Orders: exception logging order:', err);
-    return { success: false };
+  const res = await postOrderToSupabase(payload);
+  if (res.success) {
+    const updated = readLocalOrders().map(item => {
+      if (item.id !== localId) return item;
+      const { _pendingSync: _ignored, ...rest } = item;
+      return rest;
+    });
+    writeLocalOrders(updated);
   }
+  return res;
 }
 
 /**
- * Fetches recent orders for `/admin`.
+ * Fetches recent orders for `/admin`, preserving and retrying any unsynced local orders.
  * @returns {Promise<{ orders: Array<object>, missingTable: boolean }>}
  */
 export async function fetchOrders() {
+  const localBefore = readLocalOrders();
+  const pendingLocal = localBefore.filter(o => o && o._pendingSync === true);
+
+  if (pendingLocal.length > 0) {
+    for (const pending of pendingLocal) {
+      const synced = await postOrderToSupabase(stripOrderMeta(pending));
+      if (synced.success) {
+        delete pending._pendingSync;
+      }
+    }
+    writeLocalOrders(localBefore);
+  }
+
+  const stillPending = localBefore.filter(o => o && o._pendingSync === true);
+
   try {
     const { data, error } = await sbClient
       .from('pedidos')
@@ -90,17 +141,18 @@ export async function fetchOrders() {
       .limit(200);
 
     if (!error && Array.isArray(data)) {
-      writeLocalOrders(data);
-      return { orders: data, missingTable: false };
+      const merged = [...stillPending, ...data];
+      writeLocalOrders(merged);
+      return { orders: merged, missingTable: false };
     }
 
     if (isMissingOrdersTable(error)) {
-      return { orders: readLocalOrders(), missingTable: true };
+      return { orders: localBefore, missingTable: true };
     }
   } catch (err) {
     console.warn('Orders: error fetching orders:', err);
   }
-  return { orders: readLocalOrders(), missingTable: false };
+  return { orders: localBefore, missingTable: false };
 }
 
 /**

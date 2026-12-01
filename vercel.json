@@ -1,8 +1,8 @@
 {
   "cleanUrls": true,
   "redirects": [
-    { "source": "/precios", "destination": "/catalogo", "permanent": true },
-    { "source": "/precios/", "destination": "/catalogo", "permanent": true }
+    { "source": "/precios", "destination": "/eventos", "permanent": true },
+    { "source": "/precios/", "destination": "/eventos", "permanent": true }
   ],
   "rewrites": [
     { "source": "/catalogo", "destination": "/catalogo/index.html" },

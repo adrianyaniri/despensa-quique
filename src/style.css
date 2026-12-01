@@ -44,11 +44,6 @@ input, textarea, select {
   scrollbar-width: none;
 }
 
-.catalog-card {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 92px;
-}
-
 /* Purposeful motion: landing arrival, cart bar, dialog, toast */
 @keyframes heroEntrance {
   from {

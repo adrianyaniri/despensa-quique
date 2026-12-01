@@ -9,7 +9,9 @@ import {
 } from '../src/utils/pricing.js';
 import {
   calculateConsignmentTotals,
-  buildConsignmentSummaryText
+  buildConsignmentSummaryText,
+  buildConsignmentFromOrder,
+  getOrderReferenceTag
 } from '../src/services/consignments.service.js';
 import { getStoreOpenStatus } from '../src/utils/hours.js';
 
@@ -103,4 +105,45 @@ test('getStoreOpenStatus respects manual force_open and force_closed overrides',
   });
   assert.equal(forcedClosed.isOpen, false);
   assert.match(forcedClosed.label, /Cerrado/i);
+});
+
+test('buildConsignmentFromOrder preserves consignacion vs directa items and disables returns on directa', () => {
+  const order = {
+    id: '12345678-abcd-ef00',
+    canal: 'eventos',
+    cliente_nombre: 'Salón Los Pinos',
+    modalidad_entrega: 'consignacion',
+    fecha_evento: '2026-12-20',
+    direccion: 'Vergara 800',
+    medio_pago: 'transferencia',
+    notas: 'Entregar 19 hs',
+    estado: 'entregado',
+    items: [
+      { id: 'coca', title: 'Coca Cola 2.25 L', price: 5500, unit: 'c/u', qty: 10, salonMode: 'consignacion' },
+      { id: 'picada', title: 'Picada Clásica', price: 24000, unit: 'c/u', qty: 2, salonMode: 'directa' },
+      { id: 'queso', title: 'Queso Tybo', price: 10000, unit: 'kg', grams: 500, qty: 1, salonMode: 'directa' }
+    ]
+  };
+
+  const draft = buildConsignmentFromOrder(order);
+  assert.equal(draft.salon_nombre, 'Salón Los Pinos');
+  assert.equal(draft.estado, 'entregado');
+  assert.match(draft.notas, new RegExp(getOrderReferenceTag(order.id).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+  assert.equal(draft.items[0].sin_devolucion, false);
+  assert.equal(draft.items[1].sin_devolucion, true);
+  assert.equal(draft.items[2].nombre, 'Queso Tybo (500 g)');
+  assert.equal(draft.items[2].precio_unitario, 5000);
+
+  // Attempt to set returned units on a direct-sale item must clamp to 0
+  draft.items[0].devueltos = 4; // 6 consumed * 5500 = 33000
+  draft.items[1].devueltos = 2; // ignored because sin_devolucion === true -> 2 * 24000 = 48000
+  const totals = calculateConsignmentTotals(draft.items);
+  assert.equal(totals.items[0].consumidos, 6);
+  assert.equal(totals.items[1].devueltos, 0);
+  assert.equal(totals.items[1].consumidos, 2);
+  assert.equal(totals.totalConsumido, 33000 + 48000 + 5000);
+
+  const summary = buildConsignmentSummaryText({ ...draft, items: totals.items });
+  assert.match(summary, /Coca Cola 2\.25 L: 6 consumidos \(10 entr\. - 4 dev\.\)/);
+  assert.match(summary, /Picada Clásica \(venta directa\): 2 × \$24\.000/);
 });

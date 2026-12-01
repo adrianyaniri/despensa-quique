@@ -1,7 +1,12 @@
 import { fetchOrders, updateOrderStatus, deleteOrder } from '../../services/orders.service.js';
+import { createConsignmentFromOrder } from './admin-consignments.js';
 import { formatPrice } from '../../utils/formatters.js';
 import { escapeHtml } from '../../utils/html.js';
 import { showToast } from '../../components/toast.js';
+
+function isSalonOrder(o) {
+  return o?.canal === 'eventos' || o?.modalidad_entrega === 'consignacion';
+}
 
 let orders = [];
 let activeOrderFilter = 'todos';
@@ -139,8 +144,14 @@ function renderOrdersList() {
           </p>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
+        <div class="flex items-center gap-2 flex-wrap shrink-0 self-end sm:self-center">
           <span class="font-black text-sm text-espresso tabular-nums mr-1">${formatPrice(o.total)}</span>
+          ${isSalonOrder(o) ? `
+            <button type="button" data-to-consignment="${safeId}"
+              class="rounded-xl border border-tan/60 bg-tan-light hover:bg-tan/30 px-3 min-h-10 text-xs font-bold text-espresso cursor-pointer transition-colors">
+              ⚖️ Pasar a Consignación
+            </button>
+          ` : ''}
           <select data-order-status="${safeId}" aria-label="Estado del pedido de ${escapeHtml(o.cliente_nombre)}"
             class="rounded-xl bg-stone-100 border border-stone-200 px-2.5 py-2 text-xs font-bold text-ink cursor-pointer">
             <option value="nuevo" ${o.estado === 'nuevo' ? 'selected' : ''}>Nuevo</option>
@@ -158,6 +169,25 @@ function renderOrdersList() {
     `;
   }).join('');
 
+  listEl.querySelectorAll('[data-to-consignment]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-to-consignment');
+      const target = orders.find(o => String(o.id) === String(id));
+      if (!target) return;
+
+      btn.disabled = true;
+      document.getElementById('tab-btn-consignments')?.click();
+      const res = await createConsignmentFromOrder(target, { openModal: true });
+      btn.disabled = false;
+
+      if (res.alreadyExists) {
+        showToast('Este pedido ya está en Consignaciones (abierto para liquidar)');
+      } else {
+        showToast('Consignación creada y lista para liquidar');
+      }
+    });
+  });
+
   listEl.querySelectorAll('[data-order-status]').forEach(sel => {
     sel.addEventListener('change', async (e) => {
       const id = e.target.getAttribute('data-order-status');
@@ -165,10 +195,21 @@ function renderOrdersList() {
       const res = await updateOrderStatus(id, nextEstado);
       const target = orders.find(o => String(o.id) === String(id));
       if (target) target.estado = nextEstado;
+
+      let createdConsignment = false;
+      if (nextEstado === 'entregado' && target && isSalonOrder(target)) {
+        const consigRes = await createConsignmentFromOrder(target, { openModal: false });
+        createdConsignment = Boolean(consigRes.success && !consigRes.alreadyExists);
+      }
+
       renderOrdersStats();
       renderOrdersFilters();
       renderOrdersList();
-      showToast(res.success ? 'Estado actualizado' : 'Actualizado localmente');
+      if (createdConsignment) {
+        showToast('Entregado · Registrado automáticamente en Consignaciones');
+      } else {
+        showToast(res.success ? 'Estado actualizado' : 'Actualizado localmente');
+      }
     });
   });
 

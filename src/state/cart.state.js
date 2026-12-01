@@ -168,7 +168,8 @@ export class CartStore {
         regularPrice: item.regularPrice ? Number(item.regularPrice) : null,
         maxStock: item.maxStock || null,
         unit: 'c/u',
-        qty
+        qty,
+        ...(item.salonMode ? { salonMode: item.salonMode } : {})
       };
     }
 
@@ -199,7 +200,8 @@ export class CartStore {
         maxStock: null,
         unit: 'kg',
         grams: safeGrams,
-        qty: 1
+        qty: 1,
+        ...(item.salonMode ? { salonMode: item.salonMode } : {})
       };
     }
 

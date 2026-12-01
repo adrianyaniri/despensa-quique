@@ -3,7 +3,9 @@ import {
   saveConsignment,
   deleteConsignment,
   calculateConsignmentTotals,
-  buildConsignmentSummaryText
+  buildConsignmentSummaryText,
+  buildConsignmentFromOrder,
+  getOrderReferenceTag
 } from '../../services/consignments.service.js';
 import { getEventProductPrice } from '../../services/products.service.js';
 import { buildWhatsAppUrl, openUrlSafe } from '../../utils/phone.js';
@@ -174,7 +176,10 @@ function renderConsignmentItems() {
     container.innerHTML = totals.items.map((it, idx) => `
       <div class="py-2.5 border-b border-line last:border-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
         <div class="min-w-0 flex-1">
-          <p class="font-bold text-ink truncate">${escapeHtml(it.nombre)}</p>
+          <p class="font-bold text-ink truncate">
+            ${escapeHtml(it.nombre)}
+            ${it.sin_devolucion ? '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-100 text-amber-950 text-[10px] font-bold">Venta directa</span>' : ''}
+          </p>
           <p class="text-[11px] text-muted tabular-nums">
             Consumidos: <strong>${it.consumidos}</strong> · Subtotal: <strong class="text-espresso">${formatPrice(it.subtotalConsumido)}</strong>
           </p>
@@ -190,11 +195,15 @@ function renderConsignmentItems() {
             <input type="number" min="0" value="${it.entregados}" data-consig-field="entregados" data-idx="${idx}"
               class="w-14 ml-1 rounded-lg bg-stone-100 px-2 py-1 text-xs font-bold text-center" />
           </label>
-          <label class="text-[10px] font-bold text-stone-600">
-            Dev.
-            <input type="number" min="0" max="${it.entregados}" value="${it.devueltos}" data-consig-field="devueltos" data-idx="${idx}"
-              class="w-14 ml-1 rounded-lg bg-stone-100 px-2 py-1 text-xs font-bold text-center" />
-          </label>
+          ${it.sin_devolucion ? `
+            <span class="px-2 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-bold">Sin dev.</span>
+          ` : `
+            <label class="text-[10px] font-bold text-stone-600">
+              Dev.
+              <input type="number" min="0" max="${it.entregados}" value="${it.devueltos}" data-consig-field="devueltos" data-idx="${idx}"
+                class="w-14 ml-1 rounded-lg bg-stone-100 px-2 py-1 text-xs font-bold text-center" />
+            </label>
+          `}
           <button type="button" data-consig-remove="${idx}" aria-label="Quitar ítem"
             class="size-8 rounded-lg text-stone-500 hover:text-rose-700 hover:bg-rose-50 font-bold cursor-pointer">✕</button>
         </div>
@@ -247,6 +256,48 @@ function openConsignmentModal(record = null) {
   modal.showModal();
 }
 
+/**
+ * Converts a salon order from `/admin` Pedidos into a consignment record,
+ * deduplicating by `[Pedido #...]` reference tag.
+ *
+ * @param {object} order
+ * @param {{ openModal?: boolean }} [options]
+ */
+export async function createConsignmentFromOrder(order, { openModal = true } = {}) {
+  if (!order) return { success: false };
+
+  if (!consignments.length) {
+    const { consignments: loaded } = await fetchConsignments();
+    consignments = loaded || [];
+  }
+
+  const refTag = getOrderReferenceTag(order.id);
+  const existing = refTag
+    ? consignments.find(c => String(c.notas || '').includes(refTag))
+    : null;
+
+  if (existing) {
+    if (openModal) openConsignmentModal(existing);
+    return { success: true, alreadyExists: true, data: existing };
+  }
+
+  const draft = buildConsignmentFromOrder(order);
+  const res = await saveConsignment(draft);
+  await loadConsignments();
+
+  if (openModal && res.data) {
+    const saved = consignments.find(c => String(c.id) === String(res.data.id)) || res.data;
+    openConsignmentModal(saved);
+  }
+
+  return {
+    success: true,
+    alreadyExists: false,
+    data: res.data,
+    localFallback: res.localFallback
+  };
+}
+
 export function initAdminConsignments() {
   const modal = document.getElementById('consignment-modal');
   const form = document.getElementById('consignment-form');
@@ -269,7 +320,9 @@ export function initAdminConsignments() {
         unidad: prod.unidad || 'c/u',
         precio_unitario: getEventProductPrice(prod),
         entregados: 1,
-        devueltos: 0
+        devueltos: 0,
+        sin_devolucion: prod.salon_modalidad === 'directa',
+        salon_modalidad: prod.salon_modalidad || 'consignacion'
       });
     }
     renderConsignmentItems();

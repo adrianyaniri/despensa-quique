@@ -3,6 +3,14 @@ import { getSettings } from '../services/settings.service.js';
 import { STORE_INFO, getStoreOpenStatus } from '../utils/hours.js';
 import { escapeHtml } from '../utils/html.js';
 
+const FOOTER_ICONS = {
+  pin: `<svg class="w-4 h-4 text-tan-ink shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 1 1 13 0c0 5.4-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.25"/></svg>`,
+  instagram: `<svg class="w-5 h-5 text-espresso shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.8" fill="currentColor" stroke="none"/></svg>`,
+  share: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.368 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"/></svg>`,
+  external: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>`,
+  arrowRight: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>`
+};
+
 /**
  * Mounts the standardized store footer into `#site-footer`.
  *
@@ -30,61 +38,71 @@ export function initFooter(options = {}) {
 
   container.className = 'bg-base border-t border-line mt-auto';
   container.innerHTML = `
-    <div class="max-w-xl mx-auto px-4 py-8 space-y-4">
-      ${showLocation ? `
-        <div class="p-4 sm:p-5 rounded-3xl bg-white border border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left shadow-2xs">
-          <div class="min-w-0 space-y-0.5">
-            <p class="font-extrabold text-xs sm:text-sm text-espresso">📍 ${escapeHtml(STORE_INFO.address)}</p>
-            <p class="text-xs text-muted">${escapeHtml(status.label)} · Lun a Sáb ${escapeHtml(schedule.morning)} y ${escapeHtml(schedule.afternoon)}</p>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-4">
+      <div class="grid grid-cols-1 ${showLocation && showShare ? 'lg:grid-cols-2' : ''} gap-4">
+        ${showLocation ? `
+          <div class="p-4 sm:p-5 rounded-2xl bg-white border border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left shadow-2xs">
+            <div class="min-w-0 space-y-1">
+              <p class="font-bold text-sm text-espresso inline-flex items-center justify-center sm:justify-start gap-1.5">
+                ${FOOTER_ICONS.pin}
+                <span>${escapeHtml(STORE_INFO.address)}</span>
+              </p>
+              <p class="text-xs text-muted tabular-nums">${escapeHtml(status.label)} · Lun a Sáb ${escapeHtml(schedule.morning)} y ${escapeHtml(schedule.afternoon)}</p>
+            </div>
+            <a href="${escapeHtml(STORE_INFO.mapsUrl)}" target="_blank" rel="noopener"
+               class="inline-flex items-center gap-1.5 rounded-xl bg-surface-warm hover:bg-tan-light active:scale-95 text-espresso border border-line px-4 min-h-11 text-xs font-bold shadow-2xs transition-all shrink-0">
+              <span>Cómo llegar</span>
+              ${FOOTER_ICONS.external}
+            </a>
           </div>
-          <a href="${escapeHtml(STORE_INFO.mapsUrl)}" target="_blank" rel="noopener"
-             class="inline-flex items-center gap-1.5 rounded-2xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-espresso border border-line px-4 min-h-11 py-2.5 text-xs font-bold shadow-2xs transition-all shrink-0">
-            <span>Cómo llegar</span>
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-      ` : ''}
+        ` : ''}
+
+        ${showShare ? `
+          <div class="p-4 sm:p-5 rounded-2xl bg-white border border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left shadow-2xs">
+            <div class="min-w-0 space-y-1">
+              <p class="font-bold text-sm text-espresso">¿Armás una juntada o una picada?</p>
+              <p class="text-xs text-muted">Compartí el catálogo de Despensa Quique para elegir juntos.</p>
+            </div>
+            <button type="button" class="btn-share-trigger inline-flex items-center gap-1.5 rounded-xl bg-surface-warm hover:bg-tan-light active:scale-95 text-espresso border border-line px-4 min-h-11 text-xs font-bold shadow-2xs transition-all shrink-0 cursor-pointer">
+              ${FOOTER_ICONS.share}
+              <span>Compartir</span>
+            </button>
+          </div>
+        ` : ''}
+      </div>
 
       <!-- Tarjeta Oficial de Instagram -->
-      <div class="p-4 sm:p-5 rounded-3xl bg-white border border-line flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left shadow-2xs">
+      <div class="p-4 sm:p-5 rounded-2xl bg-white border border-line flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left shadow-2xs">
         <div class="flex items-center gap-3.5 min-w-0">
-          <div class="w-11 h-11 rounded-2xl bg-stone-100 border border-line flex items-center justify-center text-espresso text-lg shadow-2xs shrink-0" aria-hidden="true">
-            📷
+          <div class="w-11 h-11 rounded-xl bg-surface-warm border border-line flex items-center justify-center shrink-0">
+            ${FOOTER_ICONS.instagram}
           </div>
           <div class="min-w-0">
-            <p id="ig-handle" class="font-extrabold text-sm text-espresso truncate">Instagram ${igHandle}</p>
+            <p id="ig-handle" class="font-bold text-sm text-espresso truncate">Instagram ${igHandle}</p>
             <p class="text-xs text-muted truncate">${instagramNotice}</p>
           </div>
         </div>
         <a id="ig-btn" href="${igUrl}" target="_blank" rel="noopener"
-           class="inline-flex items-center gap-1.5 rounded-2xl bg-espresso hover:bg-stone-800 active:scale-95 text-white px-4 min-h-11 py-2.5 text-xs font-black shadow-xs transition-all shrink-0">
+           class="inline-flex items-center gap-1.5 rounded-xl bg-espresso hover:bg-curtain active:scale-95 text-white px-4 min-h-11 text-xs font-bold shadow-xs transition-all shrink-0">
           <span>Abrir Instagram</span>
-          <span class="text-xs font-bold text-tan" aria-hidden="true">↗</span>
+          <span class="text-tan">${FOOTER_ICONS.external}</span>
         </a>
       </div>
 
-      ${showShare ? `
-        <!-- Tarjeta Compartir Catálogo -->
-        <div class="p-4 sm:p-5 rounded-3xl bg-white border border-line flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left shadow-2xs">
-          <div>
-            <p class="font-extrabold text-xs sm:text-sm text-espresso">¿Armás una juntada o una comida?</p>
-            <p class="text-xs text-muted mt-0.5">Compartí el catálogo con tus amigos o familia para elegir lo que quieran.</p>
-          </div>
-          <button type="button" class="btn-share-trigger inline-flex items-center gap-1.5 rounded-2xl bg-stone-100 hover:bg-stone-200 active:scale-95 text-espresso border border-line px-4 min-h-11 py-2.5 text-xs font-bold shadow-2xs transition-all shrink-0 cursor-pointer">
-            <svg class="w-4 h-4 fill-none stroke-current stroke-2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.368 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
-            <span>Compartir</span>
-          </button>
-        </div>
-      ` : ''}
-
-      <!-- Derechos Reservados y Enlace a Portada -->
+      <!-- Derechos Reservados y Enlaces -->
       <div class="pt-3 border-t border-line text-center text-xs text-muted flex flex-col sm:flex-row items-center justify-between gap-2">
         <p>${copyright}</p>
-        ${showPortalLink ? `
-          <a href="/" class="inline-flex items-center min-h-11 text-tan-ink hover:text-espresso font-semibold transition-colors">
-            Ir a la Portada &rarr;
+        <div class="flex items-center gap-4">
+          <a href="/admin" class="inline-flex items-center min-h-11 text-muted hover:text-espresso font-semibold transition-colors">
+            Acceso Admin
           </a>
-        ` : ''}
+          ${showPortalLink ? `
+            <a href="/" class="inline-flex items-center gap-1 min-h-11 text-tan-ink hover:text-espresso font-semibold transition-colors">
+              <span>Ir a la Portada</span>
+              ${FOOTER_ICONS.arrowRight}
+            </a>
+          ` : ''}
+        </div>
       </div>
     </div>
   `;

@@ -1,5 +1,5 @@
 import { formatPrice } from '../utils/formatters.js';
-import { buildWhatsAppUrl, openUrlSafe } from '../utils/phone.js';
+import { buildWhatsAppUrl, openUrlSafe, redirectToWhatsApp } from '../utils/phone.js';
 import { formatGrams, getItemSubtotal } from '../state/cart.state.js';
 import { getSettings } from './settings.service.js';
 import { CONFIG } from '../config.js';
@@ -25,10 +25,19 @@ export function buildOrderMessage(items, options = {}) {
   const itemsText = items
     .map(i => {
       const subtotal = getItemSubtotal(i);
+      const modeTag = mode === 'eventos'
+        ? (i.salonMode === 'directa'
+            ? ' [venta directa, sin consignación]'
+            : i.salonMode === 'consignacion'
+              ? ' [a consignación]'
+              : i.salonMode === 'oferta'
+                ? ' [pack/promo]'
+                : '')
+        : '';
       if (i.unit === 'kg') {
-        return `• ${formatGrams(i.grams)} ${i.title} — ${formatPrice(subtotal)} (${formatPrice(i.price)}/kg)`;
+        return `• ${formatGrams(i.grams)} ${i.title}${modeTag} — ${formatPrice(subtotal)} (${formatPrice(i.price)}/kg)`;
       }
-      return `• ${i.qty}x ${i.title} — ${formatPrice(subtotal)}`;
+      return `• ${i.qty}x ${i.title}${modeTag} — ${formatPrice(subtotal)}`;
     })
     .join('\n');
 
@@ -49,7 +58,15 @@ export function buildOrderMessage(items, options = {}) {
 
   const customerLines = [];
   if (mode === 'eventos') {
-    customerLines.push('*Modalidad: Pedido para Salón / Evento (A consignación)*');
+    const hasDirecta = items.some(i => i.salonMode === 'directa');
+    const hasConsignacion = items.some(i => i.salonMode === 'consignacion');
+    if (hasDirecta && !hasConsignacion) {
+      customerLines.push('*Modalidad: Pedido para Salón / Evento (Venta directa)*');
+    } else if (hasDirecta && hasConsignacion) {
+      customerLines.push('*Modalidad: Pedido para Salón / Evento (Mixto: consignación y venta directa)*');
+    } else {
+      customerLines.push('*Modalidad: Pedido para Salón / Evento (A consignación)*');
+    }
   }
 
   if (options.customerData) {
@@ -121,7 +138,7 @@ export function checkoutViaWhatsApp(items, options = {}) {
   const s = getSettings();
   const message = buildOrderMessage(items, options);
   const url = buildWhatsAppUrl(s.whatsapp_number, message);
-  openUrlSafe(url);
+  redirectToWhatsApp(url);
 }
 
 /**

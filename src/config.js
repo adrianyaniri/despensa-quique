@@ -1,7 +1,12 @@
+const rawNegocio = String(import.meta.env?.VITE_NEGOCIO || "").trim();
+const NEGOCIO = !rawNegocio || /almac[eé]n\s+quique/i.test(rawNegocio)
+  ? "Despensa Quique"
+  : rawNegocio;
+
 // Configuración cargada 100% desde variables de entorno (.env)
 export const CONFIG = {
   WHATSAPP_NUMBER: import.meta.env?.VITE_WHATSAPP_NUMBER || "",
-  NEGOCIO: import.meta.env?.VITE_NEGOCIO || "Despensa Quique",
+  NEGOCIO,
   INSTAGRAM_URL: import.meta.env?.VITE_INSTAGRAM_URL || "https://instagram.com/almacen.quique",
   INSTAGRAM_HANDLE: import.meta.env?.VITE_INSTAGRAM_HANDLE || "@almacen.quique",
   CATALOGO_URL: import.meta.env?.VITE_CATALOGO_URL || "",
@@ -24,7 +29,13 @@ if (typeof window !== 'undefined') {
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if (import.meta.env?.DEV) {
+        navigator.serviceWorker.getRegistrations()
+          .then(regs => regs.forEach(reg => reg.unregister()))
+          .catch(() => {});
+      } else {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+      }
     });
   }
 }

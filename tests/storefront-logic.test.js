@@ -10,7 +10,13 @@ import {
   eventosCartStore
 } from '../src/state/cart.state.js';
 import { buildOrderMessage } from '../src/services/whatsapp.service.js';
+import { openUrlSafe, redirectToWhatsApp } from '../src/utils/phone.js';
 import { normalizeProduct, getEventProductPrice } from '../src/services/products.service.js';
+import {
+  parseOfferChannels,
+  serializeOfferChannels,
+  isOfferVisibleIn
+} from '../src/services/offers.service.js';
 import { getStoreOpenStatus } from '../src/utils/hours.js';
 import { groupStoreCategories, selectFeaturedOffers } from '../src/landing.js';
 
@@ -211,4 +217,139 @@ test('selectFeaturedOffers filters active visible offers and caps to requested l
   const featured = selectFeaturedOffers(offers, 3, now);
   assert.equal(featured.length, 3);
   assert.deepEqual(featured.map(o => o.id), ['a', 'd', 'e']);
+});
+
+test('multi-channel offers parse, serialize, and filter across ofertas, catalogo, and eventos', () => {
+  const now = new Date('2026-11-27T12:00:00Z');
+
+  assert.deepEqual(parseOfferChannels('ambas'), ['ofertas', 'catalogo']);
+  assert.deepEqual(parseOfferChannels('todas'), ['ofertas', 'catalogo', 'eventos']);
+  assert.deepEqual(parseOfferChannels('eventos,ofertas'), ['ofertas', 'eventos']);
+
+  assert.equal(serializeOfferChannels(['ofertas', 'catalogo']), 'ambas');
+  assert.equal(serializeOfferChannels(['ofertas', 'catalogo', 'eventos']), 'todas');
+  assert.equal(serializeOfferChannels(['eventos', 'ofertas']), 'ofertas,eventos');
+
+  const packSalonYWeb = {
+    id: 'pack-6-latas',
+    titulo: 'Pack 6 latas cerveza',
+    precio_oferta: 11000,
+    activo: true,
+    visibilidad: 'ofertas,eventos'
+  };
+  assert.equal(isOfferVisibleIn(packSalonYWeb, 'ofertas', now), true);
+  assert.equal(isOfferVisibleIn(packSalonYWeb, 'eventos', now), true);
+  assert.equal(isOfferVisibleIn(packSalonYWeb, 'catalogo', now), false);
+
+  const packTodas = {
+    id: 'pack-todas',
+    titulo: 'Pack Fernet + 2 Cocas',
+    precio_oferta: 22000,
+    activo: true,
+    visibilidad: 'todas'
+  };
+  assert.equal(isOfferVisibleIn(packTodas, 'ofertas', now), true);
+  assert.equal(isOfferVisibleIn(packTodas, 'catalogo', now), true);
+  assert.equal(isOfferVisibleIn(packTodas, 'eventos', now), true);
+});
+
+test('normalizeProduct assigns salon_modalidad and buildOrderMessage distinguishes consignacion vs directa', () => {
+  const bebidaSalon = normalizeProduct({
+    id: 'coca-2250',
+    nombre: 'Coca Cola 2.25 L',
+    categoria: 'Bebidas',
+    precio: 5500,
+    apto_consignacion: true
+  });
+  assert.equal(bebidaSalon.salon_modalidad, 'consignacion');
+
+  const picadaSalon = normalizeProduct({
+    id: 'picada-clasica',
+    nombre: 'Picada Clásica',
+    categoria: 'Picadas',
+    precio: 24000,
+    apto_consignacion: true
+  });
+  assert.equal(picadaSalon.salon_modalidad, 'directa');
+
+  const ocultoSalon = normalizeProduct({
+    id: 'yerba-1kg',
+    nombre: 'Yerba 1 kg',
+    categoria: 'Almacén',
+    precio: 4500,
+    salon_modalidad: 'none'
+  });
+  assert.equal(ocultoSalon.salon_modalidad, 'none');
+  assert.equal(ocultoSalon.apto_consignacion, false);
+
+  const mixedMsg = buildOrderMessage(
+    [
+      { id: 'coca-2250', title: 'Coca Cola 2.25 L', price: 5500, unit: 'c/u', qty: 10, salonMode: 'consignacion' },
+      { id: 'picada-clasica', title: 'Picada Clásica', price: 24000, unit: 'c/u', qty: 2, salonMode: 'directa' },
+      { id: 'oferta:pack-6', title: 'Pack 6 Latas', price: 11000, unit: 'c/u', qty: 3, salonMode: 'oferta' }
+    ],
+    {
+      mode: 'eventos',
+      customerData: { name: 'Salón Sur', eventDate: '2026-12-20', payment: 'transferencia' }
+    }
+  );
+  assert.match(mixedMsg, /\[a consignación\]/);
+  assert.match(mixedMsg, /\[venta directa, sin consignación\]/);
+  assert.match(mixedMsg, /\[pack\/promo\]/);
+  assert.match(mixedMsg, /Mixto: consignación y venta directa/);
+
+  const sameDayMsg = buildOrderMessage(
+    [{ id: 'coca-2250', title: 'Coca Cola 2.25 L', price: 5500, unit: 'c/u', qty: 6, salonMode: 'consignacion' }],
+    { mode: 'eventos', customerData: { name: 'Salón Centro', eventDate: 'Hoy (2026-12-01)', payment: 'transferencia' } }
+  );
+  assert.match(sameDayMsg, /Fecha del evento: Hoy \(2026-12-01\)/);
+
+  const undatedMsg = buildOrderMessage(
+    [{ id: 'coca-2250', title: 'Coca Cola 2.25 L', price: 5500, unit: 'c/u', qty: 6, salonMode: 'consignacion' }],
+    { mode: 'eventos', customerData: { name: 'Salón Centro', eventDate: '', payment: 'efectivo' } }
+  );
+  assert.doesNotMatch(undatedMsg, /Fecha del evento:/);
+});
+
+test('openUrlSafe checks closed stub windows and redirectToWhatsApp navigates directly', () => {
+  const prevWindow = globalThis.window;
+  try {
+    const fakeChild = { opener: { existing: true }, closed: false };
+    let openArgs = null;
+    let assignedUrl = null;
+    const loc = {
+      href: 'https://despensa.test/eventos',
+      assign: (u) => {
+        assignedUrl = u;
+        loc.href = u;
+      }
+    };
+
+    globalThis.window = {
+      open: (...args) => {
+        openArgs = args;
+        return fakeChild;
+      },
+      location: loc
+    };
+
+    assert.equal(openUrlSafe('https://wa.me/5491100000000?text=hola'), true);
+    assert.deepEqual(openArgs, ['https://wa.me/5491100000000?text=hola', '_blank']);
+    assert.equal(fakeChild.opener, null);
+    assert.equal(loc.href, 'https://despensa.test/eventos');
+
+    globalThis.window.open = () => ({ closed: true });
+    assert.equal(openUrlSafe('https://wa.me/5491100000000?text=closed'), false);
+    assert.equal(loc.href, 'https://wa.me/5491100000000?text=closed');
+
+    globalThis.window.open = () => null;
+    assert.equal(openUrlSafe('https://wa.me/5491100000000?text=blocked'), false);
+    assert.equal(loc.href, 'https://wa.me/5491100000000?text=blocked');
+
+    redirectToWhatsApp('https://wa.me/5491100000000?text=direct');
+    assert.equal(assignedUrl, 'https://wa.me/5491100000000?text=direct');
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
 });

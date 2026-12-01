@@ -31,19 +31,20 @@ export function setupPrintPoster(type = activePosterType) {
     if (printUrl) printUrl.textContent = window.location.origin + '/ofertas';
   } else if (type === 'eventos') {
     const eventosUrl = window.location.origin + '/eventos';
-    if (printRubro) printRubro.textContent = '🎉 SALONES Y EVENTOS • MERCADERÍA A CONSIGNACIÓN';
-    if (printQrImg) {
-      printQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(eventosUrl)}&ecc=H&margin=12`;
-    }
+    if (printRubro) printRubro.textContent = '🎉 SALONES Y EVENTOS • BEBIDAS A CONSIGNACIÓN Y PICADAS';
+    if (printQrImg) printQrImg.src = '/qr/qr-precios-1000px.png';
     if (printTitle) printTitle.textContent = 'PORTAL EXCLUSIVO PARA SALONES Y EVENTOS';
-    if (printDesc) printDesc.textContent = 'Consultá productos habilitados a consignación y armá tu pedido por WhatsApp.';
+    if (printDesc) printDesc.textContent = 'Bebidas a consignación, picadas y packs para eventos. Escaneá y armá tu pedido por WhatsApp.';
     if (printUrl) printUrl.textContent = eventosUrl;
   } else {
+    const catalogoUrl = CONFIG.CATALOGO_URL || (window.location.origin + '/catalogo');
     if (printRubro) printRubro.textContent = 'Bebidas Frías • Picadas • Fiambres • Almacén';
-    if (printQrImg) printQrImg.src = '/qr/qr-precios-1000px.png';
+    if (printQrImg) {
+      printQrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=600x600&data=${encodeURIComponent(catalogoUrl)}&ecc=H&margin=12`;
+    }
     if (printTitle) printTitle.textContent = '¡Escaneá el código QR con tu celular!';
     if (printDesc) printDesc.textContent = 'Mirá todos los precios actualizados y armá tu pedido al instante';
-    if (printUrl) printUrl.textContent = CONFIG.CATALOGO_URL || (window.location.origin + '/catalogo');
+    if (printUrl) printUrl.textContent = catalogoUrl;
   }
 
   if (printWa) {

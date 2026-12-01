@@ -34,7 +34,10 @@ export function calculateConsignmentTotals(items = []) {
   const calculated = items.map(item => {
     const precioUnit = Math.max(0, Number(item.precio_unitario || 0));
     const entregados = Math.max(0, Number(item.entregados || 0));
-    const devueltos = Math.min(entregados, Math.max(0, Number(item.devueltos || 0)));
+    const sinDevolucion = item.sin_devolucion === true || item.salon_modalidad === 'directa';
+    const devueltos = sinDevolucion
+      ? 0
+      : Math.min(entregados, Math.max(0, Number(item.devueltos || 0)));
     const consumidos = entregados - devueltos;
     const subtotalEstimado = Math.round(entregados * precioUnit);
     const subtotalConsumido = Math.round(consumidos * precioUnit);
@@ -46,6 +49,7 @@ export function calculateConsignmentTotals(items = []) {
 
     return {
       ...item,
+      sin_devolucion: sinDevolucion,
       precio_unitario: precioUnit,
       entregados,
       devueltos,
@@ -61,6 +65,75 @@ export function calculateConsignmentTotals(items = []) {
     totalConsumido,
     totalUnidadesEntregadas,
     totalUnidadesDevueltas
+  };
+}
+
+/**
+ * Returns the short reference tag stored in `consignaciones.notas` to link an order.
+ * @param {string|number|null|undefined} orderId
+ * @returns {string}
+ */
+export function getOrderReferenceTag(orderId) {
+  if (!orderId) return '';
+  return `[Pedido #${String(orderId).slice(0, 8)}]`;
+}
+
+/**
+ * Converts a registered salon order (`pedidos`) into a consignment payload ready to save.
+ * @param {object} order
+ * @returns {object}
+ */
+export function buildConsignmentFromOrder(order = {}) {
+  const rawItems = Array.isArray(order.items) ? order.items : [];
+  const items = rawItems.map(it => {
+    const title = it.title || it.nombre || 'Producto';
+    const salonModalidad = it.salonMode || it.salon_modalidad || 'consignacion';
+    const sinDevolucion = it.sin_devolucion === true || salonModalidad === 'directa';
+
+    if (it.unit === 'kg') {
+      const grams = Math.max(100, Number(it.grams || 200));
+      const subtotal = Math.round((Number(it.price || 0) / 1000) * grams);
+      return {
+        id: it.id || '',
+        nombre: `${title} (${grams} g)`,
+        unidad: 'c/u',
+        precio_unitario: subtotal,
+        entregados: 1,
+        devueltos: 0,
+        sin_devolucion: sinDevolucion,
+        salon_modalidad: salonModalidad
+      };
+    }
+
+    return {
+      id: it.id || '',
+      nombre: title,
+      unidad: it.unit || 'c/u',
+      precio_unitario: Math.max(0, Number(it.price || 0)),
+      entregados: Math.max(1, Number(it.qty || 1)),
+      devueltos: 0,
+      sin_devolucion: sinDevolucion,
+      salon_modalidad: salonModalidad
+    };
+  });
+
+  const noteParts = [];
+  if (order.direccion) noteParts.push(`Dir: ${String(order.direccion).trim()}`);
+  if (order.medio_pago) {
+    const payLabel = order.medio_pago === 'efectivo' ? 'Efectivo' : 'Transferencia / Alias';
+    noteParts.push(`Pago: ${payLabel}`);
+  }
+  if (order.notas) noteParts.push(String(order.notas).trim());
+  const refTag = getOrderReferenceTag(order.id);
+  if (refTag) noteParts.push(refTag);
+
+  return {
+    salon_nombre: String(order.cliente_nombre || '').trim() || 'Salón / Evento',
+    fecha_evento: order.fecha_evento || null,
+    contacto: null,
+    estado: order.estado === 'entregado' ? 'entregado' : 'pendiente',
+    items,
+    notas: noteParts.join(' · ') || null
   };
 }
 
@@ -82,9 +155,15 @@ export function buildConsignmentSummaryText(record = {}) {
 
   lines.push('');
   for (const it of totals.items) {
-    lines.push(
-      `• ${it.nombre}: ${it.consumidos} consumidos (${it.entregados} entr. - ${it.devueltos} dev.) × ${formatPrice(it.precio_unitario)} = ${formatPrice(it.subtotalConsumido)}`
-    );
+    if (it.sin_devolucion) {
+      lines.push(
+        `• ${it.nombre} (venta directa): ${it.entregados} × ${formatPrice(it.precio_unitario)} = ${formatPrice(it.subtotalConsumido)}`
+      );
+    } else {
+      lines.push(
+        `• ${it.nombre}: ${it.consumidos} consumidos (${it.entregados} entr. - ${it.devueltos} dev.) × ${formatPrice(it.precio_unitario)} = ${formatPrice(it.subtotalConsumido)}`
+      );
+    }
   }
 
   lines.push('');

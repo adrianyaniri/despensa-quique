@@ -8,6 +8,8 @@ import { initAdminOrders, loadOrders } from './pages/admin/admin-orders.js';
 import { initAdminConsignments, loadConsignments } from './pages/admin/admin-consignments.js';
 
 const TABS = ['products', 'orders', 'consignments', 'ofertas', 'categories', 'posters'];
+let isAdminLoggedIn = false;
+let lastFocusRefresh = 0;
 
 export function switchAdminTab(target) {
   TABS.forEach(key => {
@@ -26,6 +28,11 @@ export function switchAdminTab(target) {
       }
     }
   });
+
+  if (isAdminLoggedIn) {
+    if (target === 'orders') loadOrders();
+    else if (target === 'consignments') loadConsignments();
+  }
 }
 
 function initAdminTabs() {
@@ -59,8 +66,24 @@ initAdminConsignments();
 initAdminSettings(() => setupPrintPoster('precios'));
 initAdminPosters();
 
+window.addEventListener('focus', () => {
+  if (!isAdminLoggedIn) return;
+  const now = Date.now();
+  if (now - lastFocusRefresh < 2000) return;
+  lastFocusRefresh = now;
+  loadOrders();
+  loadConsignments();
+});
+
+window.addEventListener('storage', (e) => {
+  if (!isAdminLoggedIn) return;
+  if (e.key === 'quique_pedidos_local_v1') loadOrders();
+  if (e.key === 'quique_consignaciones_v1') loadConsignments();
+});
+
 initAdminAuth({
   onLogin: () => {
+    isAdminLoggedIn = true;
     loadProducts();
     loadOfertas();
     loadOrders();
@@ -68,6 +91,6 @@ initAdminAuth({
     setupPrintPoster('precios');
   },
   onLogout: () => {
-    // Session reset if needed
+    isAdminLoggedIn = false;
   }
 });

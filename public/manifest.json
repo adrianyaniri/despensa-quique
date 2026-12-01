@@ -1,23 +1,53 @@
 {
+  "id": "/",
   "name": "Despensa Quique",
-  "short_name": "Quique",
-  "description": "Fiambres, Bebidas y Almacén",
-  "start_url": "/",
+  "short_name": "Despensa Quique",
+  "lang": "es-AR",
+  "description": "Catálogo de fiambres, picadas, quesos y bebidas en Hurlingham — Despensa Quique",
+  "start_url": "/catalogo",
+  "scope": "/",
   "display": "standalone",
+  "orientation": "portrait-primary",
   "background_color": "#F8F5EE",
-  "theme_color": "#24201D",
+  "theme_color": "#141210",
   "icons": [
     {
       "src": "/logo/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/logo/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
     },
     {
       "src": "/logo/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/logo/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Catálogo",
+      "short_name": "Catálogo",
+      "url": "/catalogo",
+      "icons": [{ "src": "/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Ofertas y Combos",
+      "short_name": "Ofertas",
+      "url": "/ofertas",
+      "icons": [{ "src": "/logo/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

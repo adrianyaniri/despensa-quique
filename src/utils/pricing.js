@@ -1,4 +1,4 @@
-import { normalizeProduct } from '../services/products.service.js';
+import { normalizeProduct, normalizeSalonMode, isPicadaCategory } from '../services/products.service.js';
 
 /**
  * Applies a percentage adjustment to a price and rounds to the nearest step (default $50).
@@ -99,6 +99,19 @@ function parseBoolCell(raw, defaultValue) {
   return defaultValue;
 }
 
+function parseSalonModeCell(value, categoria, fallbackMode = 'none') {
+  if (value === undefined || value === null || value === '') return fallbackMode;
+  const txt = normalizeHeaderKey(value);
+  if (!txt) return fallbackMode;
+  if (txt.includes('direct') || txt.includes('sin consig') || txt === 'picada') return 'directa';
+  if (txt.includes('consig')) return 'consignacion';
+  if (['si', 'true', '1', 'visible', 'habilitado'].includes(txt)) {
+    return isPicadaCategory(categoria) ? 'directa' : 'consignacion';
+  }
+  if (['no', 'false', '0', 'oculto', 'ninguna', 'none'].includes(txt)) return 'none';
+  return fallbackMode;
+}
+
 /**
  * Converts parsed spreadsheet rows into product upsert payloads matched against existing inventory.
  * Skips category divider rows that lack a valid price.
@@ -142,7 +155,7 @@ export function parseSpreadsheetRowsToProducts(rows = [], existingProducts = [])
     const rawUnit = pickCell(normalizedRow, ['unidad']);
     const rawStock = pickCell(normalizedRow, ['stock', 'disponible']);
     const rawStore = pickCell(normalizedRow, ['visible en tienda (/catalogo)', 'visible_tienda', 'tienda', 'visible en web (/catalogo)']);
-    const rawSalon = pickCell(normalizedRow, ['apto salones (/eventos)', 'apto_consignacion', 'salones', 'consignacion']);
+    const rawSalon = pickCell(normalizedRow, ['modalidad salones (/eventos)', 'salon_modalidad', 'apto salones (/eventos)', 'apto_consignacion', 'salones', 'consignacion']);
     const rawSalonPrice = pickCell(normalizedRow, ['precio salon ($)', 'precio_consignacion', 'precio salon']);
     const rawDesc = pickCell(normalizedRow, ['descripcion', 'detalle']);
 
@@ -160,7 +173,9 @@ export function parseSpreadsheetRowsToProducts(rows = [], existingProducts = [])
 
     const disponible = parseBoolCell(rawStock, matched ? matched.disponible !== false : true);
     const visible_tienda = parseBoolCell(rawStore, matched ? matched.visible_tienda !== false : true);
-    const apto_consignacion = parseBoolCell(rawSalon, matched ? matched.apto_consignacion === true : false);
+    const matchedMode = matched ? normalizeSalonMode(matched.salon_modalidad, matched.apto_consignacion === true, categoria) : 'none';
+    const salon_modalidad = parseSalonModeCell(rawSalon, categoria, matchedMode);
+    const apto_consignacion = salon_modalidad !== 'none';
     const parsedSalonPrice = parsePriceCell(rawSalonPrice);
     const precio_consignacion = parsedSalonPrice && parsedSalonPrice > 0
       ? parsedSalonPrice
@@ -182,6 +197,7 @@ export function parseSpreadsheetRowsToProducts(rows = [], existingProducts = [])
       descripcion: rawDesc !== undefined ? String(rawDesc).trim() : (matched?.descripcion || ''),
       disponible,
       visible_tienda,
+      salon_modalidad,
       apto_consignacion,
       mostrar_en_precios: apto_consignacion,
       precio_consignacion

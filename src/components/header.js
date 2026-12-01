@@ -4,6 +4,12 @@ import { getSettings } from '../services/settings.service.js';
 import { getStoreOpenStatus } from '../utils/hours.js';
 import { escapeHtml } from '../utils/html.js';
 
+const ICONS = {
+  tag: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".75" fill="currentColor" stroke="none"/></svg>`,
+  flame: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>`,
+  whatsapp: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 20.5l1.5-5.3A8.5 8.5 0 1 1 21 11.5Z"/></svg>`
+};
+
 /**
  * Mounts the standardized store header into `#site-header`.
  *
@@ -23,7 +29,7 @@ export function initHeader(options = {}) {
 
   const logoHref = options.logoHref || '/';
   const title = options.title || CONFIG.NEGOCIO || 'Despensa Quique';
-  const subtitle = options.subtitle || 'Fiambres • Bebidas • Almacén';
+  const subtitle = options.subtitle || 'Fiambres · Picadas · Bebidas';
   const showStoreNav = options.showStoreNav !== false;
   const activeNav = options.activeNav || null;
   const showHoursBadge = options.showHoursBadge !== false;
@@ -33,51 +39,78 @@ export function initHeader(options = {}) {
   let noticeHtml = '';
   if (options.badgeText) {
     badgeHtml = `
-      <span class="inline-flex items-center gap-1.5 rounded-full bg-tan-light px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold text-espresso border border-tan/50 shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full bg-tan-ink"></span> ${escapeHtml(options.badgeText)}
+      <span class="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-xs font-bold text-tan border border-tan/30 shrink-0 tabular-nums">
+        <span class="w-1.5 h-1.5 rounded-full bg-tan"></span>
+        <span>${escapeHtml(options.badgeText)}</span>
       </span>
     `;
   } else if (showHoursBadge) {
     const status = getStoreOpenStatus(new Date(), getSettings());
     const shortLabel = status.isOpen ? 'Abierto ahora' : 'Cerrado';
-    const dotClass = status.isOpen ? 'bg-emerald-600' : 'bg-amber-600';
+    const dotClass = status.isOpen ? 'bg-emerald-400' : 'bg-tan';
     const badgeClass = status.isOpen
-      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-      : 'bg-stone-200/70 text-stone-700 border-stone-300/60';
+      ? 'bg-emerald-500/15 text-emerald-200 border-emerald-400/30'
+      : 'bg-white/10 text-tan-hover border-white/15';
     badgeHtml = `
-      <span title="${escapeHtml(status.label)}" class="inline-flex items-center gap-1.5 rounded-full ${badgeClass} px-2 py-0.5 text-[10px] sm:text-[11px] font-extrabold border shrink-0">
-        <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span> ${escapeHtml(shortLabel)}
+      <span title="${escapeHtml(status.label)}" class="inline-flex items-center gap-1.5 rounded-full ${badgeClass} px-2.5 py-0.5 text-xs font-bold border shrink-0 tabular-nums">
+        <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
+        <span>${escapeHtml(shortLabel)}</span>
       </span>
     `;
     if (status.notice) {
       noticeHtml = `
-        <div class="bg-amber-50 border-b border-amber-200 px-4 py-1.5 text-center text-[11px] font-bold text-amber-950">
+        <div class="bg-amber-50 text-amber-950 border-b border-amber-200 px-4 py-1.5 text-center text-xs font-bold">
           ${escapeHtml(status.notice)}
         </div>
       `;
     }
   }
 
-  const navHtml = showStoreNav ? `
-    <nav aria-label="Secciones de la tienda" class="max-w-xl mx-auto px-4 pb-2.5 flex items-center gap-2">
+  const desktopNavHtml = showStoreNav ? `
+    <nav aria-label="Secciones de la tienda" class="hidden md:flex items-center gap-1.5 bg-white/5 p-1 rounded-xl border border-white/10">
       <a href="/catalogo"
          ${activeNav === 'catalogo' ? 'aria-current="page"' : ''}
-         class="flex-1 inline-flex items-center justify-center gap-1.5 min-h-10 rounded-xl px-3 text-xs font-extrabold transition-all ${
+         class="inline-flex items-center gap-1.5 min-h-9 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-tan ${
            activeNav === 'catalogo'
-             ? 'bg-espresso text-white shadow-2xs'
-             : 'bg-white text-stone-700 border border-line hover:bg-stone-50'
+             ? 'bg-base text-espresso shadow-xs'
+             : 'text-tan-hover hover:text-on-dark hover:bg-white/10'
          }">
-        <span aria-hidden="true">🏷️</span>
+        ${ICONS.tag}
         <span>Catálogo</span>
       </a>
       <a href="/ofertas"
          ${activeNav === 'ofertas' ? 'aria-current="page"' : ''}
-         class="flex-1 inline-flex items-center justify-center gap-1.5 min-h-10 rounded-xl px-3 text-xs font-extrabold transition-all ${
+         class="inline-flex items-center gap-1.5 min-h-9 rounded-lg px-3.5 text-xs font-bold transition-colors focus-visible:outline-tan ${
            activeNav === 'ofertas'
-             ? 'bg-espresso text-white shadow-2xs'
-             : 'bg-amber-50 text-amber-950 border border-amber-200 hover:bg-amber-100/70'
+             ? 'bg-base text-espresso shadow-xs'
+             : 'text-tan-hover hover:text-on-dark hover:bg-white/10'
          }">
-        <span aria-hidden="true">🔥</span>
+        ${ICONS.flame}
+        <span>Ofertas y Combos</span>
+      </a>
+    </nav>
+  ` : '';
+
+  const mobileNavHtml = showStoreNav ? `
+    <nav aria-label="Secciones de la tienda" class="md:hidden max-w-4xl mx-auto px-4 pb-2.5 flex items-center gap-2">
+      <a href="/catalogo"
+         ${activeNav === 'catalogo' ? 'aria-current="page"' : ''}
+         class="flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-xl px-3 text-xs font-bold transition-colors focus-visible:outline-tan ${
+           activeNav === 'catalogo'
+             ? 'bg-base text-espresso shadow-xs'
+             : 'bg-white/10 text-tan-hover border border-white/10 hover:bg-white/15 hover:text-on-dark'
+         }">
+        ${ICONS.tag}
+        <span>Catálogo</span>
+      </a>
+      <a href="/ofertas"
+         ${activeNav === 'ofertas' ? 'aria-current="page"' : ''}
+         class="flex-1 inline-flex items-center justify-center gap-1.5 min-h-11 rounded-xl px-3 text-xs font-bold transition-colors focus-visible:outline-tan ${
+           activeNav === 'ofertas'
+             ? 'bg-base text-espresso shadow-xs'
+             : 'bg-white/10 text-tan-hover border border-white/10 hover:bg-white/15 hover:text-on-dark'
+         }">
+        ${ICONS.flame}
         <span>Ofertas y Combos</span>
       </a>
     </nav>
@@ -88,35 +121,36 @@ export function initHeader(options = {}) {
   const safeSubtitle = escapeHtml(subtitle);
   const safeInquiryUrl = escapeHtml(inquiryUrl);
 
-  container.className = 'sticky top-0 z-30 bg-base/95 backdrop-blur-md border-b border-line shadow-xs';
+  container.className = 'sticky top-0 z-30 bg-[#141210]/95 backdrop-blur-md text-on-dark border-b border-white/10 shadow-sm selection:bg-tan selection:text-curtain';
   container.innerHTML = `
     ${noticeHtml}
-    <div class="max-w-xl mx-auto px-4 py-3 sm:py-3.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
-        <a href="${safeLogoHref}" class="shrink-0 transition-transform hover:scale-105 active:scale-95" title="Ir al inicio">
-          <img src="/logo/logo-128.png" width="56" height="56" decoding="async" alt="${safeTitle}" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl object-cover bg-white border border-line shadow-2xs" />
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <a href="${safeLogoHref}" class="shrink-0 rounded-xl bg-[#F6F2EA] p-1 ring-1 ring-tan/35 transition-transform hover:scale-105 active:scale-95 focus-visible:outline-tan" title="Ir a la portada">
+          <img src="/logo/logo-128.png" width="44" height="44" decoding="async" alt="${safeTitle}" class="w-10 h-10 sm:w-11 sm:h-11 rounded-lg object-contain" />
         </a>
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
-            <a href="${safeLogoHref}" class="font-black text-lg sm:text-xl leading-tight truncate text-espresso tracking-tight hover:opacity-80 transition-opacity" title="Ir al inicio">
+            <a href="${safeLogoHref}" class="font-display font-extrabold text-lg sm:text-xl leading-tight truncate text-on-dark tracking-tight hover:text-tan-hover transition-colors focus-visible:outline-tan" title="Ir a la portada">
               ${safeTitle}
             </a>
             ${badgeHtml}
           </div>
-          <p class="text-xs text-muted truncate mt-0.5 font-medium">${safeSubtitle}</p>
+          <p class="text-xs text-tan truncate mt-0.5 font-medium">${safeSubtitle}</p>
         </div>
       </div>
 
       <div class="shrink-0 flex items-center gap-2">
+        ${desktopNavHtml}
         <a id="btn-wa-header" href="${safeInquiryUrl}" target="_blank" rel="noopener"
-           class="btn-wa-inquiry inline-flex items-center gap-1.5 rounded-2xl bg-wa hover:bg-wa-hover active:scale-95 text-white min-h-11 px-3.5 sm:px-4 text-xs font-black shadow-sm transition-all cursor-pointer"
+           class="btn-wa-inquiry inline-flex items-center gap-1.5 rounded-xl bg-wa hover:bg-wa-hover active:scale-95 text-white min-h-11 px-3.5 sm:px-4 text-xs font-extrabold shadow-xs transition-all cursor-pointer focus-visible:outline-tan"
            aria-label="Consultar por WhatsApp">
-          <span class="text-sm" aria-hidden="true">✆</span>
+          ${ICONS.whatsapp}
           <span class="hidden sm:inline">WhatsApp</span>
         </a>
       </div>
     </div>
-    ${navHtml}
+    ${mobileNavHtml}
   `;
 
   const syncHeaderHeight = () => {

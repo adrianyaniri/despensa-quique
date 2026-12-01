@@ -1,10 +1,66 @@
 import { sbClient } from '../supabase.js';
 
 const STORAGE_KEY = 'quique_productos';
+const SALON_MODE_FALLBACK_KEY = 'quique_productos_salon_modalidad';
+
+export const VALID_SALON_MODES = ['none', 'consignacion', 'directa'];
+
+export function isPicadaCategory(categoria) {
+  return String(categoria || '').toLowerCase().includes('picada');
+}
+
+export function isBeverageCategory(categoria) {
+  const cat = String(categoria || '').toLowerCase();
+  return /bebida|cerveza|vino|gaseosa|agua|trago|espumante|fernet|aperitivo|jugo/.test(cat);
+}
+
+/**
+ * Resolves the salon modality ('none' | 'consignacion' | 'directa') from explicit mode
+ * or legacy `apto_consignacion` + category defaults.
+ *
+ * @param {string|null|undefined} rawMode
+ * @param {boolean} aptoConsignacion
+ * @param {string} [categoria]
+ * @returns {'none'|'consignacion'|'directa'}
+ */
+export function normalizeSalonMode(rawMode, aptoConsignacion = false, categoria = '') {
+  if (rawMode === 'none' || rawMode === 'consignacion' || rawMode === 'directa') {
+    return rawMode;
+  }
+  if (aptoConsignacion) {
+    return isPicadaCategory(categoria) ? 'directa' : 'consignacion';
+  }
+  return 'none';
+}
+
+function readSalonModeFallback() {
+  try {
+    if (typeof localStorage === 'undefined') return {};
+    const raw = localStorage.getItem(SALON_MODE_FALLBACK_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeSalonModeFallback(id, mode) {
+  if (!id) return;
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const map = readSalonModeFallback();
+    if (mode == null) {
+      delete map[id];
+    } else {
+      map[id] = mode;
+    }
+    localStorage.setItem(SALON_MODE_FALLBACK_KEY, JSON.stringify(map));
+  } catch {}
+}
 
 /**
  * Normalizes a raw product record (from Supabase, localStorage, or menu.json)
- * so channel flags and consignment pricing are always consistent.
+ * so channel flags, salon modality, and consignment pricing are always consistent.
  *
  * @param {object} p
  * @returns {object}
@@ -12,9 +68,14 @@ const STORAGE_KEY = 'quique_productos';
 export function normalizeProduct(p = {}) {
   const id = p.id || String(p.nombre || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
   const visibleTienda = typeof p.visible_tienda === 'boolean' ? p.visible_tienda : true;
-  const aptoConsignacion = typeof p.apto_consignacion === 'boolean'
+  const rawAptoConsignacion = typeof p.apto_consignacion === 'boolean'
     ? p.apto_consignacion
     : (p.mostrar_en_precios !== false);
+
+  const fallbackMap = readSalonModeFallback();
+  const fallbackMode = (rawAptoConsignacion || fallbackMap[id] === 'none') ? fallbackMap[id] : undefined;
+  const salonModalidad = normalizeSalonMode(p.salon_modalidad ?? fallbackMode, rawAptoConsignacion, p.categoria);
+  const aptoConsignacion = salonModalidad !== 'none';
 
   const rawEventPrice = p.precio_consignacion;
   const parsedEventPrice = (rawEventPrice !== null && rawEventPrice !== undefined && rawEventPrice !== '')
@@ -32,8 +93,9 @@ export function normalizeProduct(p = {}) {
     unidad: p.unidad === 'kg' ? 'kg' : 'c/u',
     disponible: p.disponible !== false,
     visible_tienda: visibleTienda,
+    salon_modalidad: salonModalidad,
     apto_consignacion: aptoConsignacion,
-    mostrar_en_precios: p.mostrar_en_precios !== false,
+    mostrar_en_precios: aptoConsignacion,
     precio_consignacion: precioConsignacion
   };
 }
@@ -62,7 +124,8 @@ function isMissingChannelColumnError(error) {
     error.code === '42703' ||
     msg.includes('visible_tienda') ||
     msg.includes('apto_consignacion') ||
-    msg.includes('precio_consignacion')
+    msg.includes('precio_consignacion') ||
+    msg.includes('salon_modalidad')
   );
 }
 
@@ -115,12 +178,13 @@ export async function fetchProducts() {
 }
 
 /**
- * Fetches products visible in the general storefront (/catalogo).
+ * Fetches in-stock products visible in the general storefront (/catalogo).
+ * Out-of-stock items (`disponible === false`) are never shown publicly.
  * @returns {Promise<Array>}
  */
 export async function fetchStoreProducts() {
   const all = await fetchProducts();
-  return all.filter(p => p.visible_tienda !== false);
+  return all.filter(p => p.visible_tienda !== false && p.disponible !== false);
 }
 
 /**
@@ -129,12 +193,12 @@ export async function fetchStoreProducts() {
 export const fetchPublicProducts = fetchStoreProducts;
 
 /**
- * Fetches products enabled for party halls / events (/eventos, consignment).
+ * Fetches in-stock products enabled for party halls / events (/eventos).
  * @returns {Promise<Array>}
  */
 export async function fetchEventProducts() {
   const all = await fetchProducts();
-  return all.filter(p => p.apto_consignacion === true);
+  return all.filter(p => p.salon_modalidad !== 'none' && p.disponible !== false);
 }
 
 /**
@@ -145,9 +209,11 @@ export async function fetchEventProducts() {
  * @returns {Promise<{ success: boolean, error?: object, legacySchemaFallback?: boolean }>}
  */
 export async function saveProduct(product) {
-  const aptoConsignacion = typeof product.apto_consignacion === 'boolean'
+  const rawApto = typeof product.apto_consignacion === 'boolean'
     ? product.apto_consignacion
     : Boolean(product.mostrar_en_precios);
+  const salonModalidad = normalizeSalonMode(product.salon_modalidad, rawApto, product.categoria);
+  const aptoConsignacion = salonModalidad !== 'none';
   const visibleTienda = typeof product.visible_tienda === 'boolean'
     ? product.visible_tienda
     : true;
@@ -155,6 +221,7 @@ export async function saveProduct(product) {
   const payload = {
     ...product,
     visible_tienda: visibleTienda,
+    salon_modalidad: salonModalidad,
     apto_consignacion: aptoConsignacion,
     mostrar_en_precios: aptoConsignacion,
     precio_consignacion: product.precio_consignacion ? Number(product.precio_consignacion) : null
@@ -163,12 +230,24 @@ export async function saveProduct(product) {
   try {
     const { error } = await sbClient.from('productos').upsert(payload);
     if (!error) {
+      writeSalonModeFallback(payload.id, null);
       return { success: true };
     }
 
     if (isMissingChannelColumnError(error)) {
+      writeSalonModeFallback(payload.id, salonModalidad);
+      const msg = String(error.message || '').toLowerCase();
+      if (msg.includes('salon_modalidad') && !msg.includes('visible_tienda') && !msg.includes('apto_consignacion')) {
+        const { salon_modalidad: _sm, ...withoutSalonMode } = payload;
+        const { error: retrySalonErr } = await sbClient.from('productos').upsert(withoutSalonMode);
+        if (!retrySalonErr) {
+          return { success: true, legacySchemaFallback: true };
+        }
+      }
+
       const {
         visible_tienda: _vt,
+        salon_modalidad: _sm,
         apto_consignacion: _ac,
         precio_consignacion: _pc,
         ...legacyPayload
@@ -230,6 +309,54 @@ export async function toggleProductStoreVisibility(id, visible_tienda) {
 }
 
 /**
+ * Updates `salon_modalidad` ('none' | 'consignacion' | 'directa') for /eventos
+ * and keeps `apto_consignacion` / `mostrar_en_precios` in sync.
+ *
+ * @param {string} id
+ * @param {'none'|'consignacion'|'directa'} salon_modalidad
+ * @returns {Promise<{ success: boolean, error?: object, legacySchemaFallback?: boolean }>}
+ */
+export async function updateProductSalonMode(id, salon_modalidad) {
+  const mode = normalizeSalonMode(salon_modalidad, false);
+  const apto_consignacion = mode !== 'none';
+
+  try {
+    const { error } = await sbClient
+      .from('productos')
+      .update({ salon_modalidad: mode, apto_consignacion, mostrar_en_precios: apto_consignacion })
+      .eq('id', id);
+    if (!error) {
+      writeSalonModeFallback(id, null);
+      return { success: true };
+    }
+
+    if (isMissingChannelColumnError(error)) {
+      writeSalonModeFallback(id, mode);
+      const { error: retryAptoError } = await sbClient
+        .from('productos')
+        .update({ apto_consignacion, mostrar_en_precios: apto_consignacion })
+        .eq('id', id);
+      if (!retryAptoError) {
+        return { success: true, legacySchemaFallback: true };
+      }
+
+      const { error: retryLegacyError } = await sbClient
+        .from('productos')
+        .update({ mostrar_en_precios: apto_consignacion })
+        .eq('id', id);
+      if (!retryLegacyError) {
+        return { success: true, legacySchemaFallback: true };
+      }
+      return { success: false, error: retryLegacyError };
+    }
+
+    return { success: false, error };
+  } catch (e) {
+    return { success: false, error: e };
+  }
+}
+
+/**
  * Toggles `apto_consignacion` (/eventos consignment portal visibility)
  * and keeps `mostrar_en_precios` in sync for backwards compatibility.
  *
@@ -238,28 +365,7 @@ export async function toggleProductStoreVisibility(id, visible_tienda) {
  * @returns {Promise<{ success: boolean, error?: object, legacySchemaFallback?: boolean }>}
  */
 export async function toggleProductConsignment(id, apto_consignacion) {
-  try {
-    const { error } = await sbClient
-      .from('productos')
-      .update({ apto_consignacion, mostrar_en_precios: apto_consignacion })
-      .eq('id', id);
-    if (!error) return { success: true };
-
-    if (isMissingChannelColumnError(error)) {
-      const { error: retryError } = await sbClient
-        .from('productos')
-        .update({ mostrar_en_precios: apto_consignacion })
-        .eq('id', id);
-      if (!retryError) {
-        return { success: true, legacySchemaFallback: true };
-      }
-      return { success: false, error: retryError };
-    }
-
-    return { success: false, error };
-  } catch (e) {
-    return { success: false, error: e };
-  }
+  return updateProductSalonMode(id, apto_consignacion ? 'consignacion' : 'none');
 }
 
 export const toggleProductCatalogVisibility = toggleProductStoreVisibility;
