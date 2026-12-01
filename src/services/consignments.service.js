@@ -69,6 +69,27 @@ export function calculateConsignmentTotals(items = []) {
 }
 
 /**
+ * Normalizes a payment method string into `'efectivo' | 'transferencia' | null`.
+ * Also falls back to inferring from consignment notes (`Pago: Efectivo` / `Pago: Transferencia`).
+ *
+ * @param {string|null|undefined} value
+ * @param {string|null|undefined} [notes]
+ * @returns {'efectivo' | 'transferencia' | null}
+ */
+export function normalizePaymentMethod(value, notes = '') {
+  const raw = String(value || '').trim().toLowerCase();
+  if (raw === 'efectivo' || raw.includes('efectivo')) return 'efectivo';
+  if (raw === 'transferencia' || raw.includes('transfer') || raw.includes('alias') || raw.includes('mp')) {
+    return 'transferencia';
+  }
+
+  const noteText = String(notes || '').toLowerCase();
+  if (/pago:\s*efectivo/i.test(noteText)) return 'efectivo';
+  if (/pago:\s*transfer/i.test(noteText)) return 'transferencia';
+  return null;
+}
+
+/**
  * Returns the short reference tag stored in `consignaciones.notas` to link an order.
  * @param {string|number|null|undefined} orderId
  * @returns {string}
@@ -76,6 +97,36 @@ export function calculateConsignmentTotals(items = []) {
 export function getOrderReferenceTag(orderId) {
   if (!orderId) return '';
   return `[Pedido #${String(orderId).slice(0, 8)}]`;
+}
+
+/**
+ * Extracts the normalized `[pedido #...]` reference tag from consignment notes.
+ * @param {string|null|undefined} notes
+ * @returns {string}
+ */
+export function extractOrderRefTag(notes = '') {
+  const match = String(notes || '').match(/\[pedido #[^\]]+\]/i);
+  return match ? match[0].toLowerCase() : '';
+}
+
+/**
+ * Resolves the target status in `pedidos` when a linked consignment is saved.
+ * @param {string|null|undefined} currentOrderStatus
+ * @param {string|null|undefined} consignmentStatus
+ * @returns {string}
+ */
+export function resolveLinkedOrderStatus(currentOrderStatus, consignmentStatus) {
+  const cur = currentOrderStatus || 'nuevo';
+  if (consignmentStatus === 'liquidado' || consignmentStatus === 'entregado') {
+    return 'entregado';
+  }
+  if (consignmentStatus === 'cancelado') {
+    return 'cancelado';
+  }
+  if (consignmentStatus === 'pendiente') {
+    return cur === 'nuevo' ? 'preparando' : cur;
+  }
+  return cur;
 }
 
 /**
@@ -132,6 +183,7 @@ export function buildConsignmentFromOrder(order = {}) {
     fecha_evento: order.fecha_evento || null,
     contacto: null,
     estado: order.estado === 'entregado' ? 'entregado' : 'pendiente',
+    medio_pago: normalizePaymentMethod(order.medio_pago),
     items,
     notas: noteParts.join(' · ') || null
   };
@@ -170,6 +222,11 @@ export function buildConsignmentSummaryText(record = {}) {
   lines.push(`Total entregado estimado: ${formatPrice(totals.totalEstimado)}`);
   lines.push(`*Total consumido a abonar: ${formatPrice(totals.totalConsumido)}*`);
 
+  const payMethod = normalizePaymentMethod(record.medio_pago, record.notas);
+  if (payMethod) {
+    lines.push(`Medio de pago: ${payMethod === 'efectivo' ? 'Efectivo' : 'Transferencia / Alias'}`);
+  }
+
   if (record.notas) {
     lines.push(`Notas: ${record.notas}`);
   }
@@ -177,7 +234,19 @@ export function buildConsignmentSummaryText(record = {}) {
   return lines.join('\n');
 }
 
+function isMissingAccountingColumnError(error) {
+  if (!error) return false;
+  const msg = String(error.message || '').toLowerCase();
+  return error.code === '42703'
+    || error.code === 'PGRST204'
+    || msg.includes('medio_pago')
+    || msg.includes('liquidado_at');
+}
+
 export async function fetchConsignments() {
+  const localCache = readLocalConsignments();
+  const localById = new Map(localCache.map(c => [String(c.id), c]));
+
   try {
     const { data, error } = await sbClient
       .from('consignaciones')
@@ -185,29 +254,53 @@ export async function fetchConsignments() {
       .order('created_at', { ascending: false });
 
     if (!error && Array.isArray(data)) {
-      writeLocalConsignments(data);
-      return { consignments: data, missingTable: false };
+      const merged = data.map(row => {
+        const cached = localById.get(String(row.id));
+        const medioPago = normalizePaymentMethod(
+          row.medio_pago ?? cached?.medio_pago,
+          row.notas
+        );
+        const liquidadoAt = row.liquidado_at ?? (row.estado === 'liquidado' ? (cached?.liquidado_at || null) : null);
+        return {
+          ...row,
+          medio_pago: medioPago,
+          liquidado_at: liquidadoAt
+        };
+      });
+      writeLocalConsignments(merged);
+      return { consignments: merged, missingTable: false };
     }
 
     const msg = String(error?.message || '').toLowerCase();
     if (error?.code === 'PGRST205' || error?.code === '42P01' || msg.includes('consignaciones')) {
-      return { consignments: readLocalConsignments(), missingTable: true };
+      return { consignments: localCache, missingTable: true };
     }
   } catch (err) {
     console.warn('Consignments: error fetching:', err);
   }
-  return { consignments: readLocalConsignments(), missingTable: false };
+  return { consignments: localCache, missingTable: false };
 }
 
 export async function saveConsignment(record) {
   const totals = calculateConsignmentTotals(record.items || []);
   const isLocalOnlyId = record.id && String(record.id).startsWith('local-');
+  const existingLocal = record.id
+    ? readLocalConsignments().find(c => String(c.id) === String(record.id))
+    : null;
+
+  const nextEstado = record.estado || 'entregado';
+  const medioPago = normalizePaymentMethod(record.medio_pago);
+  const liquidadoAt = nextEstado === 'liquidado'
+    ? (record.liquidado_at || existingLocal?.liquidado_at || new Date().toISOString())
+    : null;
 
   const payload = {
     salon_nombre: String(record.salon_nombre || '').trim(),
     fecha_evento: record.fecha_evento || null,
     contacto: record.contacto ? String(record.contacto).trim() : null,
-    estado: record.estado || 'entregado',
+    estado: nextEstado,
+    medio_pago: medioPago,
+    liquidado_at: liquidadoAt,
     items: totals.items,
     total_estimado: totals.totalEstimado,
     total_consumido: totals.totalConsumido,
@@ -227,10 +320,36 @@ export async function saveConsignment(record) {
       .maybeSingle();
 
     if (!error && data) {
-      const list = readLocalConsignments().filter(c => c.id !== data.id && c.id !== record.id);
-      list.unshift(data);
+      const normalized = {
+        ...data,
+        medio_pago: normalizePaymentMethod(data.medio_pago ?? medioPago, data.notas),
+        liquidado_at: data.liquidado_at ?? liquidadoAt
+      };
+      const list = readLocalConsignments().filter(c => c.id !== normalized.id && c.id !== record.id);
+      list.unshift(normalized);
       writeLocalConsignments(list);
-      return { success: true, data };
+      return { success: true, data: normalized };
+    }
+
+    if (isMissingAccountingColumnError(error)) {
+      const { medio_pago: _mp, liquidado_at: _la, ...legacyPayload } = payload;
+      const { data: retryData, error: retryError } = await sbClient
+        .from('consignaciones')
+        .upsert(legacyPayload)
+        .select('*')
+        .maybeSingle();
+
+      if (!retryError && retryData) {
+        const merged = {
+          ...retryData,
+          medio_pago: medioPago,
+          liquidado_at: liquidadoAt
+        };
+        const list = readLocalConsignments().filter(c => c.id !== merged.id && c.id !== record.id);
+        list.unshift(merged);
+        writeLocalConsignments(list);
+        return { success: true, data: merged, legacySchemaFallback: true };
+      }
     }
   } catch (err) {
     console.warn('Consignments: fallback to localStorage:', err);

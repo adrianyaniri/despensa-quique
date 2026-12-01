@@ -16,6 +16,7 @@ import { sbClient } from '../../supabase.js';
 import { showToast } from '../../components/toast.js';
 import { escapeHtml } from '../../utils/html.js';
 import { applyBulkPercentage, calculateMarginInfo, parseSpreadsheetRowsToProducts } from '../../utils/pricing.js';
+import { updateCatalogKpi } from './admin-accounting.js';
 
 let products = [];
 let adminMetaMap = {};
@@ -23,6 +24,8 @@ let categoriesList = [];
 let activeAdminCat = 'Todos';
 let activeStatusFilter = 'todos';
 let adminQuery = '';
+let catSearchQuery = '';
+let catPickerOpen = false;
 let currentPage = 1;
 let pageSize = 15;
 let sortField = 'nombre';
@@ -60,82 +63,247 @@ export async function loadProducts() {
   refreshConsignmentProducts(products);
 }
 
+function normalizeFilterText(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+function getStatusFilterMeta() {
+  return [
+    { key: 'todos', label: 'Todos los estados', shortLabel: 'Todos', count: products.length },
+    { key: 'stock', label: 'En stock', shortLabel: 'En stock', count: products.filter(p => p.disponible !== false).length },
+    { key: 'agotados', label: 'Agotados', shortLabel: 'Agotados', count: products.filter(p => p.disponible === false).length },
+    { key: 'ocultos_tienda', label: 'Ocultos de tienda', shortLabel: 'Ocultos tienda', count: products.filter(p => p.visible_tienda === false).length },
+    { key: 'salones_consig', label: 'Salones: Consignación', shortLabel: 'Salones: Consig.', count: products.filter(p => p.salon_modalidad === 'consignacion').length },
+    { key: 'salones_directa', label: 'Salones: Venta directa', shortLabel: 'Salones: Directa', count: products.filter(p => p.salon_modalidad === 'directa').length }
+  ];
+}
+
 function renderStats() {
   const total = products.length;
   const active = products.filter(p => p.disponible !== false).length;
-  const inactive = total - active;
-  const elTotal = document.getElementById('stat-total');
-  const elActive = document.getElementById('stat-active');
-  const elInactive = document.getElementById('stat-inactive');
   const badgeProd = document.getElementById('tab-badge-products');
-  const countBadge = document.getElementById('products-count-badge');
 
-  if (elTotal) elTotal.textContent = total;
-  if (elActive) elActive.textContent = active;
-  if (elInactive) elInactive.textContent = inactive;
+  updateCatalogKpi({ activeProducts: active, totalProducts: total });
   if (badgeProd) badgeProd.textContent = total;
-  if (countBadge) countBadge.textContent = `${total} artículos en catálogo`;
 }
 
 function renderStatusFilters() {
-  const box = document.getElementById('admin-status-filters');
-  if (!box) return;
+  const select = document.getElementById('admin-status-select');
+  if (!select) return;
 
-  const filters = [
-    { key: 'todos', label: 'Todos' },
-    { key: 'stock', label: `En stock (${products.filter(p => p.disponible !== false).length})` },
-    { key: 'agotados', label: `Agotados (${products.filter(p => p.disponible === false).length})` },
-    { key: 'ocultos_tienda', label: `Ocultos Tienda (${products.filter(p => p.visible_tienda === false).length})` },
-    { key: 'salones_consig', label: `Salones: Consignación (${products.filter(p => p.salon_modalidad === 'consignacion').length})` },
-    { key: 'salones_directa', label: `Salones: Directa (${products.filter(p => p.salon_modalidad === 'directa').length})` }
-  ];
+  const filters = getStatusFilterMeta();
+  select.innerHTML = filters.map(f => {
+    const labelText = f.key === 'todos' ? f.label : `${f.label} (${f.count})`;
+    return `<option value="${escapeHtml(f.key)}">${escapeHtml(labelText)}</option>`;
+  }).join('');
 
-  box.innerHTML = filters.map(f => {
-    const active = f.key === activeStatusFilter;
+  select.value = filters.some(f => f.key === activeStatusFilter) ? activeStatusFilter : 'todos';
+
+  if (activeStatusFilter !== 'todos') {
+    select.classList.add('border-espresso/40', 'bg-surface-warm/40');
+    select.classList.remove('border-line', 'bg-white');
+  } else {
+    select.classList.remove('border-espresso/40', 'bg-surface-warm/40');
+    select.classList.add('border-line', 'bg-white');
+  }
+}
+
+function setCatPickerOpen(open) {
+  catPickerOpen = Boolean(open);
+  const panel = document.getElementById('admin-cat-panel');
+  const trigger = document.getElementById('admin-cat-trigger');
+  const chevron = document.getElementById('admin-cat-chevron');
+  const searchInput = document.getElementById('admin-cat-search');
+
+  if (panel) panel.classList.toggle('hidden', !catPickerOpen);
+  if (trigger) trigger.setAttribute('aria-expanded', catPickerOpen ? 'true' : 'false');
+  if (chevron) chevron.classList.toggle('rotate-180', catPickerOpen);
+
+  if (catPickerOpen) {
+    catSearchQuery = '';
+    if (searchInput) searchInput.value = '';
+    renderCategoriesFilters();
+    if (searchInput) {
+      setTimeout(() => searchInput.focus(), 0);
+    }
+  }
+}
+
+function updateCategoryTriggerUI(categoryCounts) {
+  const labelEl = document.getElementById('admin-cat-trigger-label');
+  const countEl = document.getElementById('admin-cat-trigger-count');
+  const trigger = document.getElementById('admin-cat-trigger');
+
+  if (labelEl) {
+    labelEl.textContent = activeAdminCat === 'Todos' ? 'Todas las categorías' : activeAdminCat;
+  }
+  if (countEl) {
+    countEl.textContent = activeAdminCat === 'Todos'
+      ? String(products.length)
+      : String(categoryCounts.get(activeAdminCat) || 0);
+  }
+  if (trigger) {
+    if (activeAdminCat !== 'Todos') {
+      trigger.classList.add('border-espresso/40', 'bg-surface-warm/50');
+      trigger.classList.remove('border-line', 'bg-white');
+    } else {
+      trigger.classList.remove('border-espresso/40', 'bg-surface-warm/50');
+      trigger.classList.add('border-line', 'bg-white');
+    }
+  }
+}
+
+function renderCategoriesFilters() {
+  const catBox = document.getElementById('admin-categories');
+  const categoryCounts = new Map();
+  for (const p of products) {
+    if (!p.categoria) continue;
+    categoryCounts.set(p.categoria, (categoryCounts.get(p.categoria) || 0) + 1);
+  }
+
+  const allCategoryNames = [
+    ...new Set([
+      ...categoriesList.map(c => c.nombre).filter(Boolean),
+      ...categoryCounts.keys()
+    ])
+  ].sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+  if (activeAdminCat !== 'Todos' && !allCategoryNames.includes(activeAdminCat)) {
+    activeAdminCat = 'Todos';
+  }
+
+  updateCategoryTriggerUI(categoryCounts);
+  if (!catBox) return;
+
+  const q = normalizeFilterText(catSearchQuery);
+  const options = [];
+
+  if (!q || normalizeFilterText('Todas las categorías').includes(q)) {
+    options.push({ key: 'Todos', label: 'Todas las categorías', count: products.length });
+  }
+
+  for (const name of allCategoryNames) {
+    if (!q || normalizeFilterText(name).includes(q)) {
+      options.push({ key: name, label: name, count: categoryCounts.get(name) || 0 });
+    }
+  }
+
+  if (!options.length) {
+    catBox.innerHTML = `<div class="px-3 py-6 text-center text-xs text-muted">No hay categorías para "${escapeHtml(catSearchQuery)}"</div>`;
+    return;
+  }
+
+  catBox.innerHTML = options.map(opt => {
+    const selected = opt.key === activeAdminCat;
+    const safeKey = escapeHtml(opt.key);
+    const safeLabel = escapeHtml(opt.label);
     return `
-      <button type="button" data-status-filter="${f.key}"
-        class="shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-bold transition-all cursor-pointer ${
-          active
-            ? 'bg-espresso text-white shadow-2xs'
-            : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
+      <button type="button" role="option" aria-selected="${selected ? 'true' : 'false'}" data-cat="${safeKey}"
+        class="admin-cat-btn w-full min-h-10 px-3 py-2 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+          selected
+            ? 'bg-espresso text-white font-bold'
+            : 'text-ink hover:bg-surface-warm font-medium'
         }">
-        ${escapeHtml(f.label)}
+        <span class="truncate">${safeLabel}</span>
+        <span class="inline-flex items-center gap-1.5 shrink-0">
+          <span class="tabular-nums text-[11px] ${selected ? 'text-tan' : 'text-muted'}">${opt.count}</span>
+          ${selected ? `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>` : ''}
+        </span>
       </button>
     `;
   }).join('');
 
-  box.querySelectorAll('[data-status-filter]').forEach(btn => {
+  catBox.querySelectorAll('.admin-cat-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      activeStatusFilter = btn.getAttribute('data-status-filter');
+      activeAdminCat = btn.getAttribute('data-cat') || 'Todos';
       currentPage = 1;
-      renderStatusFilters();
+      setCatPickerOpen(false);
+      renderCategoriesFilters();
       renderProducts();
     });
   });
 }
 
-function renderCategoriesFilters() {
-  const catBox = document.getElementById('admin-categories');
-  if (!catBox) return;
+function resetAllProductFilters() {
+  activeAdminCat = 'Todos';
+  activeStatusFilter = 'todos';
+  adminQuery = '';
+  const searchInput = document.getElementById('admin-search');
+  if (searchInput) searchInput.value = '';
+  const searchClear = document.getElementById('admin-search-clear');
+  if (searchClear) searchClear.classList.add('hidden');
+  currentPage = 1;
+  renderCategoriesFilters();
+  renderStatusFilters();
+  renderProducts();
+}
 
-  const names = ['Todos', ...new Set(categoriesList.map(c => c.nombre).filter(Boolean))];
+function renderActiveFilterChips(filteredCount) {
+  const countBadge = document.getElementById('products-count-badge');
+  const chipsBox = document.getElementById('admin-active-filters');
+  const hasFilters = activeAdminCat !== 'Todos' || activeStatusFilter !== 'todos' || Boolean(adminQuery);
 
-  catBox.innerHTML = names.map(c => {
-    const safeCat = escapeHtml(c);
-    return `
-    <button type="button" data-cat="${safeCat}" class="admin-cat-btn shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
-      c === activeAdminCat
-        ? 'bg-ink text-white shadow-xs'
-        : 'bg-white border border-line text-stone-600 hover:bg-stone-100'
-    }">${safeCat}</button>
+  if (countBadge) {
+    countBadge.textContent = hasFilters
+      ? `Mostrando ${filteredCount} de ${products.length} productos`
+      : `${products.length} productos`;
+  }
+
+  if (!chipsBox) return;
+  if (!hasFilters) {
+    chipsBox.innerHTML = '';
+    return;
+  }
+
+  const chips = [];
+  if (activeAdminCat !== 'Todos') {
+    chips.push({ type: 'cat', text: `Categoría: ${activeAdminCat}` });
+  }
+  if (activeStatusFilter !== 'todos') {
+    const meta = getStatusFilterMeta().find(f => f.key === activeStatusFilter);
+    chips.push({ type: 'status', text: `Estado: ${meta ? meta.shortLabel : activeStatusFilter}` });
+  }
+  if (adminQuery) {
+    chips.push({ type: 'query', text: `Búsqueda: "${adminQuery}"` });
+  }
+
+  chipsBox.innerHTML = chips.map(c => `
+    <button type="button" data-clear-filter="${c.type}"
+      class="inline-flex items-center gap-1.5 min-h-7 px-2.5 py-1 rounded-full bg-white border border-line hover:border-stone-400 text-[11px] font-semibold text-espresso transition-colors cursor-pointer">
+      <span>${escapeHtml(c.text)}</span>
+      <svg class="w-3 h-3 text-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
+    </button>
+  `).join('') + `
+    <button type="button" data-clear-filter="all"
+      class="min-h-7 px-2 py-1 text-[11px] font-bold text-brick hover:underline cursor-pointer">
+      Limpiar filtros
+    </button>
   `;
-  }).join('');
 
-  catBox.querySelectorAll('.admin-cat-btn').forEach(btn => {
+  chipsBox.querySelectorAll('[data-clear-filter]').forEach(btn => {
     btn.addEventListener('click', () => {
-      activeAdminCat = btn.getAttribute('data-cat');
+      const type = btn.getAttribute('data-clear-filter');
+      if (type === 'all') {
+        resetAllProductFilters();
+        return;
+      }
+      if (type === 'cat') activeAdminCat = 'Todos';
+      if (type === 'status') activeStatusFilter = 'todos';
+      if (type === 'query') {
+        adminQuery = '';
+        const searchInput = document.getElementById('admin-search');
+        if (searchInput) searchInput.value = '';
+        const searchClear = document.getElementById('admin-search-clear');
+        if (searchClear) searchClear.classList.add('hidden');
+      }
       currentPage = 1;
       renderCategoriesFilters();
+      renderStatusFilters();
       renderProducts();
     });
   });
@@ -189,6 +357,7 @@ function renderProducts() {
   if (!tableContainer) return;
 
   const filtered = getFilteredProducts();
+  renderActiveFilterChips(filtered.length);
 
   filtered.sort((a, b) => {
     if (sortField === 'nombre') {
@@ -203,12 +372,20 @@ function renderProducts() {
   });
 
   if (!filtered.length) {
+    const hasFilters = activeAdminCat !== 'Todos' || activeStatusFilter !== 'todos' || Boolean(adminQuery);
     tableContainer.innerHTML = `
-      <div class="py-12 px-4 text-center text-xs text-muted space-y-1">
-        <p class="text-2xl">📦</p>
-        <p class="font-bold text-stone-700 text-sm">No se encontraron productos coincidentes</p>
+      <div class="py-12 px-4 text-center text-xs text-muted space-y-2">
+        <div class="w-10 h-10 rounded-full bg-surface-warm text-muted mx-auto flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+            <path d="m3.3 7 8.7 5 8.7-5M12 22V12" />
+          </svg>
+        </div>
+        <p class="font-bold text-espresso text-sm">No se encontraron productos coincidentes</p>
         <p>Probá cambiando el filtro o limpiando la búsqueda.</p>
+        ${hasFilters ? '<button type="button" data-reset-filters class="mt-1 min-h-10 rounded-xl bg-white border border-line hover:bg-surface-warm px-3.5 text-xs font-bold text-espresso cursor-pointer">Limpiar filtros</button>' : ''}
       </div>`;
+    tableContainer.querySelector('[data-reset-filters]')?.addEventListener('click', resetAllProductFilters);
     if (paginationContainer) paginationContainer.innerHTML = '';
     return;
   }
@@ -756,13 +933,74 @@ function updateBulkPricePreview() {
 
 export function initAdminProducts() {
   const adminSearch = document.getElementById('admin-search');
+  const adminSearchClear = document.getElementById('admin-search-clear');
   if (adminSearch) {
     adminSearch.addEventListener('input', (e) => {
       adminQuery = e.target.value.trim();
+      if (adminSearchClear) adminSearchClear.classList.toggle('hidden', adminQuery.length === 0);
       currentPage = 1;
       renderProducts();
     });
   }
+  if (adminSearchClear && adminSearch) {
+    adminSearchClear.addEventListener('click', () => {
+      adminSearch.value = '';
+      adminQuery = '';
+      adminSearchClear.classList.add('hidden');
+      currentPage = 1;
+      adminSearch.focus();
+      renderProducts();
+    });
+  }
+
+  const statusSelect = document.getElementById('admin-status-select');
+  if (statusSelect) {
+    statusSelect.addEventListener('change', (e) => {
+      activeStatusFilter = e.target.value || 'todos';
+      currentPage = 1;
+      renderStatusFilters();
+      renderProducts();
+    });
+  }
+
+  const catPicker = document.getElementById('admin-cat-picker');
+  const catTrigger = document.getElementById('admin-cat-trigger');
+  const catSearch = document.getElementById('admin-cat-search');
+  if (catTrigger) {
+    catTrigger.addEventListener('click', () => {
+      setCatPickerOpen(!catPickerOpen);
+    });
+  }
+  if (catSearch) {
+    catSearch.addEventListener('input', (e) => {
+      catSearchQuery = e.target.value.trim();
+      renderCategoriesFilters();
+    });
+    catSearch.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setCatPickerOpen(false);
+        catTrigger?.focus();
+      } else if (e.key === 'Enter') {
+        const firstOption = document.querySelector('#admin-categories .admin-cat-btn');
+        if (firstOption) {
+          e.preventDefault();
+          firstOption.click();
+        }
+      }
+    });
+  }
+  document.addEventListener('click', (e) => {
+    if (catPickerOpen && catPicker && !catPicker.contains(e.target)) {
+      setCatPickerOpen(false);
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && catPickerOpen) {
+      setCatPickerOpen(false);
+      catTrigger?.focus();
+    }
+  });
 
   document.getElementById('export-products-xlsx-btn')?.addEventListener('click', () => exportProducts('xlsx'));
   document.getElementById('export-products-csv-btn')?.addEventListener('click', () => exportProducts('csv'));

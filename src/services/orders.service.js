@@ -2,6 +2,60 @@ import { sbClient } from '../supabase.js';
 import { CONFIG } from '../config.js';
 
 const LOCAL_ORDERS_KEY = 'quique_pedidos_local_v1';
+const RAPID_SUBMIT_WINDOW_MS = 4000;
+const PENDING_RETRY_GRACE_MS = 5000;
+
+let lastSubmission = { fp: '', at: 0 };
+let inFlightFetchOrders = null;
+
+export function resetOrderSyncState() {
+  lastSubmission = { fp: '', at: 0 };
+  inFlightFetchOrders = null;
+}
+
+/**
+ * Builds a stable order fingerprint used to prevent accidental double-submissions
+ * and cross-tab retry duplicates.
+ * @param {object} order
+ * @returns {string}
+ */
+export function buildOrderFingerprint(order = {}) {
+  const canal = String(order.canal || 'tienda').trim().toLowerCase();
+  const cliente = String(order.cliente_nombre || '').trim().toLowerCase();
+  const total = Math.round(Number(order.total || 0));
+  const entrega = String(order.modalidad_entrega || 'retiro').trim().toLowerCase();
+  const items = Array.isArray(order.items)
+    ? order.items.map(it => ({
+        id: String(it.id || ''),
+        title: String(it.title || it.nombre || '').trim().toLowerCase(),
+        qty: Number(it.qty || 0),
+        grams: Number(it.grams || 0),
+        price: Number(it.price || 0)
+      }))
+    : [];
+  return JSON.stringify({ canal, cliente, total, entrega, items });
+}
+
+/**
+ * Checks whether a local pending order is already present in the remote Supabase dataset.
+ * @param {object} localOrder
+ * @param {Array<object>} remoteOrders
+ * @param {number} [windowMs]
+ * @returns {boolean}
+ */
+export function isOrderAlreadyInRemote(localOrder, remoteOrders = [], windowMs = 10 * 60 * 1000) {
+  if (!localOrder || !Array.isArray(remoteOrders) || !remoteOrders.length) return false;
+  const localFp = buildOrderFingerprint(localOrder);
+  const localTs = Date.parse(localOrder.created_at || '');
+
+  return remoteOrders.some(remote => {
+    if (!remote) return false;
+    if (buildOrderFingerprint(remote) !== localFp) return false;
+    const remoteTs = Date.parse(remote.created_at || '');
+    if (Number.isNaN(localTs) || Number.isNaN(remoteTs)) return true;
+    return Math.abs(remoteTs - localTs) <= windowMs;
+  });
+}
 
 function readLocalOrders() {
   try {
@@ -79,80 +133,139 @@ async function postOrderToSupabase(payload) {
 
 /**
  * Best-effort async order logging to Supabase `public.pedidos` + local backup.
- * Never blocks or throws into the WhatsApp checkout gesture.
+ * Posts to Supabase before touching localStorage so cross-tab `storage` listeners
+ * never race and re-insert the same pending order twice.
  *
  * @param {object} order
- * @returns {Promise<{ success: boolean }>}
+ * @param {{ postOrder?: Function }} [deps]
+ * @returns {Promise<{ success: boolean, deduplicated?: boolean }>}
  */
-export async function recordWhatsAppOrder(order) {
+export async function recordWhatsAppOrder(order, deps = {}) {
   if (!order || !order.cliente_nombre) {
     return { success: false };
   }
 
+  const postFn = typeof deps.postOrder === 'function' ? deps.postOrder : postOrderToSupabase;
   const localId = order.id || `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
   const payload = stripOrderMeta({ ...order, estado: 'nuevo' });
+  const fp = buildOrderFingerprint(payload);
+  const nowMs = Date.now();
 
-  const localList = readLocalOrders();
-  localList.unshift({
+  if (lastSubmission.fp === fp && (nowMs - lastSubmission.at) < RAPID_SUBMIT_WINDOW_MS) {
+    return { success: true, deduplicated: true };
+  }
+  lastSubmission = { fp, at: nowMs };
+
+  const res = await postFn(payload);
+  const entry = {
     id: localId,
     ...payload,
-    _pendingSync: true,
-    created_at: new Date().toISOString()
-  });
+    created_at: new Date(nowMs).toISOString(),
+    ...(res.success ? {} : { _pendingSync: true })
+  };
+
+  const localList = readLocalOrders().filter(item => item && item.id !== localId);
+  localList.unshift(entry);
   writeLocalOrders(localList);
 
-  const res = await postOrderToSupabase(payload);
-  if (res.success) {
-    const updated = readLocalOrders().map(item => {
-      if (item.id !== localId) return item;
-      const { _pendingSync: _ignored, ...rest } = item;
-      return rest;
-    });
-    writeLocalOrders(updated);
-  }
   return res;
 }
 
-/**
- * Fetches recent orders for `/admin`, preserving and retrying any unsynced local orders.
- * @returns {Promise<{ orders: Array<object>, missingTable: boolean }>}
- */
-export async function fetchOrders() {
-  const localBefore = readLocalOrders();
-  const pendingLocal = localBefore.filter(o => o && o._pendingSync === true);
-
-  if (pendingLocal.length > 0) {
-    for (const pending of pendingLocal) {
-      const synced = await postOrderToSupabase(stripOrderMeta(pending));
-      if (synced.success) {
-        delete pending._pendingSync;
-      }
-    }
-    writeLocalOrders(localBefore);
-  }
-
-  const stillPending = localBefore.filter(o => o && o._pendingSync === true);
-
+async function fetchRemoteOrdersDefault() {
   try {
     const { data, error } = await sbClient
       .from('pedidos')
       .select('*')
       .order('created_at', { ascending: false })
-      .limit(200);
+      .limit(1000);
 
     if (!error && Array.isArray(data)) {
-      const merged = [...stillPending, ...data];
-      writeLocalOrders(merged);
-      return { orders: merged, missingTable: false };
+      return { data, missingTable: false };
     }
-
     if (isMissingOrdersTable(error)) {
-      return { orders: localBefore, missingTable: true };
+      return { data: null, missingTable: true };
     }
   } catch (err) {
     console.warn('Orders: error fetching orders:', err);
   }
-  return { orders: localBefore, missingTable: false };
+  return { data: null, missingTable: false };
+}
+
+async function runFetchOrders(deps = {}) {
+  const fetchFn = typeof deps.fetchRemote === 'function' ? deps.fetchRemote : fetchRemoteOrdersDefault;
+  const postFn = typeof deps.postOrder === 'function' ? deps.postOrder : postOrderToSupabase;
+  const nowMs = typeof deps.nowMs === 'number' ? deps.nowMs : Date.now();
+
+  const initialRemote = await fetchFn();
+  const localBefore = readLocalOrders();
+
+  if (initialRemote.missingTable) {
+    return { orders: localBefore, missingTable: true };
+  }
+
+  if (!Array.isArray(initialRemote.data)) {
+    return { orders: localBefore, missingTable: false };
+  }
+
+  let remoteData = initialRemote.data;
+  const pendingLocal = localBefore.filter(o => o && o._pendingSync === true);
+  const stillPending = [];
+  let didSyncAny = false;
+
+  for (const pending of pendingLocal) {
+    if (isOrderAlreadyInRemote(pending, remoteData)) {
+      continue;
+    }
+
+    const pendingTs = Date.parse(pending.created_at || '');
+    const isWithinGraceWindow = !Number.isNaN(pendingTs) && (nowMs - pendingTs) < PENDING_RETRY_GRACE_MS;
+    if (isWithinGraceWindow) {
+      stillPending.push(pending);
+      continue;
+    }
+
+    const synced = await postFn(stripOrderMeta(pending));
+    if (synced.success) {
+      didSyncAny = true;
+    } else {
+      stillPending.push(pending);
+    }
+  }
+
+  if (didSyncAny) {
+    const refreshed = await fetchFn();
+    if (Array.isArray(refreshed.data)) {
+      remoteData = refreshed.data;
+    }
+  }
+
+  const merged = [...stillPending, ...remoteData];
+  writeLocalOrders(merged);
+  return { orders: merged, missingTable: false };
+}
+
+/**
+ * Fetches recent orders for `/admin`, deduplicating concurrent calls and retrying
+ * offline `_pendingSync` orders only when absent in Supabase and past the grace window.
+ * @param {{ fetchRemote?: Function, postOrder?: Function, nowMs?: number, dedupe?: boolean }} [deps]
+ * @returns {Promise<{ orders: Array<object>, missingTable: boolean }>}
+ */
+export function fetchOrders(deps = {}) {
+  const dedupe = deps.dedupe !== false;
+
+  if (dedupe && inFlightFetchOrders) {
+    return inFlightFetchOrders;
+  }
+
+  const promise = runFetchOrders(deps);
+  if (!dedupe) {
+    return promise;
+  }
+
+  inFlightFetchOrders = promise.finally(() => {
+    inFlightFetchOrders = null;
+  });
+  return inFlightFetchOrders;
 }
 
 /**

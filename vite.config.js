@@ -15,7 +15,7 @@ export default defineConfig({
           if (pathname === '/admin' || pathname === '/admin/') {
             req.url = '/admin/index.html' + query;
           } else if (pathname === '/precios' || pathname === '/precios/') {
-            res.writeHead(301, { Location: '/catalogo' + query });
+            res.writeHead(301, { Location: '/eventos' + query });
             res.end();
             return;
           } else if (pathname === '/catalogo' || pathname === '/catalogo/') {

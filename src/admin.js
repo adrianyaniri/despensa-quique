@@ -6,8 +6,9 @@ import { initAdminOffers, loadOfertas } from './pages/admin/admin-offers.js';
 import { initAdminPosters, setupPrintPoster } from './pages/admin/admin-poster.js';
 import { initAdminOrders, loadOrders } from './pages/admin/admin-orders.js';
 import { initAdminConsignments, loadConsignments } from './pages/admin/admin-consignments.js';
+import { initAdminAccounting } from './pages/admin/admin-accounting.js';
 
-const TABS = ['products', 'orders', 'consignments', 'ofertas', 'categories', 'posters'];
+const TABS = ['dashboard', 'products', 'orders', 'consignments', 'accounting', 'ofertas', 'categories', 'posters'];
 let isAdminLoggedIn = false;
 let lastFocusRefresh = 0;
 
@@ -19,25 +20,40 @@ export function switchAdminTab(target) {
 
     if (sec) sec.classList.toggle('hidden', !isActive);
     if (btn) {
-      if (!isActive) {
-        btn.className = 'tab-nav-btn shrink-0 px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-stone-500 hover:text-ink flex items-center gap-1.5 cursor-pointer transition-all';
-      } else if (key === 'ofertas') {
-        btn.className = 'tab-nav-btn shrink-0 px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-amber-600 text-amber-700 flex items-center gap-1.5 cursor-pointer transition-all';
-      } else {
-        btn.className = 'tab-nav-btn shrink-0 px-3 sm:px-4 py-2.5 text-xs font-bold border-b-2 border-ink text-ink flex items-center gap-1.5 cursor-pointer transition-all';
+      btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+      btn.className = isActive
+        ? 'tab-nav-btn min-h-11 rounded-xl px-3.5 text-xs font-bold bg-espresso text-white inline-flex items-center gap-2 cursor-pointer transition-colors'
+        : 'tab-nav-btn min-h-11 rounded-xl px-3.5 text-xs font-bold bg-white text-ink border border-line hover:bg-surface-warm inline-flex items-center gap-2 cursor-pointer transition-colors';
+
+      const badge = btn.querySelector('.tab-badge');
+      if (badge) {
+        badge.className = isActive
+          ? 'tab-badge rounded-full bg-white/15 text-tan-hover px-2 py-0.5 text-[10px] font-bold tabular-nums'
+          : 'tab-badge rounded-full bg-surface-warm text-espresso px-2 py-0.5 text-[10px] font-bold tabular-nums';
       }
     }
   });
 
   if (isAdminLoggedIn) {
-    if (target === 'orders') loadOrders();
-    else if (target === 'consignments') loadConsignments();
+    if (target === 'dashboard' || target === 'accounting') {
+      loadConsignments().then(() => loadOrders());
+    } else if (target === 'orders') {
+      loadConsignments().then(() => loadOrders());
+    } else if (target === 'consignments') {
+      loadConsignments();
+    }
   }
 }
 
 function initAdminTabs() {
   TABS.forEach(key => {
     document.getElementById(`tab-btn-${key}`)?.addEventListener('click', () => switchAdminTab(key));
+  });
+  document.querySelectorAll('[data-kpi-tab]').forEach(card => {
+    card.addEventListener('click', () => {
+      const target = card.getAttribute('data-kpi-tab');
+      if (target) switchAdminTab(target);
+    });
   });
 }
 
@@ -62,7 +78,8 @@ initAdminProducts();
 initAdminCategories(() => loadProducts());
 initAdminOffers();
 initAdminOrders();
-initAdminConsignments();
+initAdminConsignments({ onLinkedOrderUpdated: () => loadOrders() });
+initAdminAccounting();
 initAdminSettings(() => setupPrintPoster('precios'));
 initAdminPosters();
 
@@ -83,11 +100,11 @@ window.addEventListener('storage', (e) => {
 
 initAdminAuth({
   onLogin: () => {
+    switchAdminTab('dashboard');
     isAdminLoggedIn = true;
     loadProducts();
     loadOfertas();
-    loadOrders();
-    loadConsignments();
+    loadConsignments().then(() => loadOrders());
     setupPrintPoster('precios');
   },
   onLogout: () => {

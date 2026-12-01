@@ -40,15 +40,23 @@ def generate_qr_with_logo(url, logo_path, out_png, out_svg):
     print(f'Saved {out_png} and {out_svg}')
 
 if __name__ == '__main__':
-    # 1. Catálogo QR -> apunta al catalogo publico (/precios redirige a /catalogo)
+    # 1. Salones / Eventos QR -> apunta a /precios (redirige 301 a /eventos)
     generate_qr_with_logo(
-        'https://despensa-quique.vercel.app/catalogo',
+        'https://despensa-quique.vercel.app/precios',
         'public/logo/logo.png',
         'public/qr/qr-precios-1000px.png',
         'public/qr/qr-precios-vector.svg'
     )
 
-    # 2. Instagram QR -> apunta a la redireccion dinamica /ig
+    # 2. Catálogo público QR -> apunta a /catalogo
+    generate_qr_with_logo(
+        'https://despensa-quique.vercel.app/catalogo',
+        'public/logo/logo.png',
+        'public/qr/qr-catalogo-1000px.png',
+        'public/qr/qr-catalogo-vector.svg'
+    )
+
+    # 3. Instagram QR -> apunta a la redireccion dinamica /ig
     generate_qr_with_logo(
         'https://despensa-quique.vercel.app/ig',
         'public/logo/logo.png',
@@ -56,7 +64,7 @@ if __name__ == '__main__':
         'public/qr/qr-instagram-vector.svg'
     )
 
-    # 3. Ofertas QR -> apunta a ofertas diarias y combos /ofertas
+    # 4. Ofertas QR -> apunta a ofertas diarias y combos /ofertas
     generate_qr_with_logo(
         'https://despensa-quique.vercel.app/ofertas',
         'public/logo/logo.png',

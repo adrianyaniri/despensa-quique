@@ -9,6 +9,7 @@ import {
   normalizeOfferVisibility
 } from '../../services/offers.service.js';
 import { fetchProducts } from '../../services/products.service.js';
+import { updateCatalogKpi } from './admin-accounting.js';
 import { showToast } from '../../components/toast.js';
 import { escapeHtml } from '../../utils/html.js';
 
@@ -28,10 +29,9 @@ export async function loadOfertas() {
 function renderOfertasStats() {
   const now = new Date();
   const activeCount = ofertas.filter(o => o.activo !== false && (!o.vigencia_hasta || new Date(o.vigencia_hasta) > now)).length;
-  const elStat = document.getElementById('stat-ofertas');
   const badgeOfertas = document.getElementById('tab-badge-ofertas');
 
-  if (elStat) elStat.textContent = activeCount;
+  updateCatalogKpi({ activeOffers: activeCount });
   if (badgeOfertas) badgeOfertas.textContent = ofertas.length;
 }
 
